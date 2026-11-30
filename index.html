@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OOP Lab — Học lập trình hướng đối tượng bằng cách nhìn thấy nó chạy</title>
+<meta name="description" content="Ghi chú học tập tương tác cho môn Lập trình hướng đối tượng (Python): lý thuyết, mô phỏng, ví dụ, phản ví dụ, bài tập tự chấm.">
+<script>
+(function () {
+  try {
+    var t = localStorage.getItem("oop-lab-theme");
+    if (t !== "light" && t !== "dark") {
+      t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+    document.documentElement.setAttribute("data-theme", t);
+  } catch (e) { /* ignore */ }
+})();
+</script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23275c48'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='Georgia' font-size='30' fill='%23fbfbf8'%3EO%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+<div class="app">
+
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="#/">OOP <span>Lab</span></a>
+    <p class="brand-sub">Học bằng cách nhìn thấy nó chạy</p>
+
+    <div class="nav-label">Chương</div>
+    <nav class="nav" id="nav-lectures"></nav>
+
+    <div class="nav-label">Ôn tập</div>
+    <nav class="nav" id="nav-extra"></nav>
+
+    <div class="sidebar-foot">
+      <p><strong>Nguồn nội dung</strong><br>8 bài giảng OOP (Python 3.12+) — Trần Duy Hoàng, Khoa CNTT, HCMUS.</p>
+      <p>Tiến độ lưu trong trình duyệt của bạn.</p>
+    </div>
+  </aside>
+
+  <div class="overlay" id="overlay"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="menu-btn" id="menu-btn" aria-label="Mở menu">☰</button>
+      <div class="crumbs" id="crumbs"></div>
+      <div class="top-actions">
+        <button class="icon-btn" id="theme-btn" aria-label="Đổi giao diện sáng/tối" title="Sáng / tối">◐</button>
+      </div>
+    </header>
+
+    <main class="view" id="view" tabindex="-1"></main>
+  </div>
+
+</div>
+
+<script src="data/index.js"></script>
+<script src="data/lecture00.js"></script>
+<script src="data/lecture01.js"></script>
+<script src="data/lecture02.js"></script>
+<script src="data/lecture03.js"></script>
+<script src="data/lecture04.js"></script>
+<script src="data/lecture05.js"></script>
+<script src="data/lecture06.js"></script>
+<script src="data/lecture07.js"></script>
+<script src="js/sims.js"></script>
+<script src="js/quiz.js"></script>
+<script src="js/practice.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

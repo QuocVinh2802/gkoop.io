@@ -1,0 +1,481 @@
+Object-Oriented
+Programming
+
+Encapsulation and Properties
+
+Tran Duy Hoang
+Topics Covered
+
+· Encapsulation and class invariants
+· Access conventions: _name and __name (name mangling)
+· Getters/setters vs @property
+· Tell, Don't Ask
+· Immutability: tuples, read-only objects, __slots__
+· Data classes: @dataclass, field, __post_init__, order, frozen
+
+Faculty of Information Technology                                2
+Why Encapsulation?
+
+· Encapsulation = bundle data with the methods that use it, and control
+   access to that data
+
+· Goals
+
+      · protect the class invariant ­ objects always stay valid
+      · hide implementation details ­ change them without breaking users
+      · offer a small, clear public interface
+
+· Clients depend on what an object does, not on how it does it
+· Lecture 02 introduced the black-box idea ­ today: how to do it in Python
+
+Faculty of Information Technology                                           3
+The Problem: Unprotected State
+
+· Invariant of BankAccount:            class BankAccount:
+  balance >= 0                               def __init__(self, owner: str) -> None:
+                                                    self.owner = owner
+· withdraw checks it...                             self.balance = 0.0
+
+· ...but any code can assign                 def withdraw(self, amount: float) -> None:
+  acc.balance directly                              if amount > self.balance:
+                                                          raise ValueError("insufficient funds")
+      ­ the check is easily bypassed                self.balance -= amount
+      ­ a bug anywhere in the program
+                                       acc = BankAccount("An")
+         can break the object
+                                       acc.balance = -500                 # nothing stops this!
+· We need to control how the
+  state changes                        print(acc.balance)                 # -500
+
+                                       Faculty of Information Technology                          4
+Encapsulation: A Black Box
+
+             class BankAccount
+
+             deposit()                          · Clients talk only to the
+                                                interface
+Client code  withdraw()         _owner
+                               _balance         · Only the class's own methods
+                                                touch the state
+                balance
+                                                · So one place guards the
+             public interface                   invariant ­ and the state can be
+                                                redesigned freely
+
+                               hidden state
+
+             Faculty of Information Technology  5
+Access Levels Are Naming Conventions
+
+Python has no private keyword ­ "we are all consenting adults"
+
+Name       Meaning                                       Enforced?
+balance
+_balance   public ­ part of the interface                ­
+__balance
+__init__   internal ­ do not use from outside the class  convention only (linters warn)
+
+           name-mangled ­ avoids clashes in subclasses renamed to _BankAccount__balance
+
+           special ("dunder") name ­ reserved for Python ­
+
+                    Faculty of Information Technology                                    6
+The Single Underscore Convention
+
+· _name means "internal ­ not            class BankAccount:
+  part of the public interface"                def __init__(self, owner: str) -> None:
+                                                      self._owner = owner
+· Python does not block access,                       self._balance = 0.0
+  but
+                                               def deposit(self, amount: float) -> None:
+      ­ linters (Ruff, Pylint) and IDEs               if amount <= 0:
+         warn                                               raise ValueError("amount must be > 0")
+                                                      self._balance += amount
+      ­ from module import * skips
+         _names                                def balance(self) -> float:
+                                                      return self._balance
+· Readers know it may change
+  without notice                         acc = BankAccount("An")
+
+· Course rule: attributes are            acc.deposit(100)
+  _internal by default; expose
+  only what clients need                 print(acc.balance()) # 100.0
+
+                                         acc._balance = -1                  # possible, but "rude"
+
+                                         Faculty of Information Technology                          7
+Double Underscore: Name Mangling
+
+· Inside a class body, __name is     class Account:
+  renamed to _ClassName__name              def __init__(self, pin: str) -> None:
+                                                  self.__pin = pin
+· The plain name fails from outside
+                                           def check(self, pin: str) -> bool:
+· It is not security: the mangled                 return pin == self.__pin
+  name still works
+                                     a = Account("1234")
+· Real purpose: avoid name           print(a.check("1234")) # True
+  clashes with subclasses (Lecture   print(a.__dict__) # {'_Account__pin': '1234'}
+  07)                                print(a._Account__pin) # 1234
+                                     print(a.__pin) # AttributeError
+· Prefer _name; use __name rarely
+
+                                     Faculty of Information Technology              8
+Getters and Setters
+
+· Classic approach (e.g. Java):            class Student:
+  access state only through                      def __init__(self, name: str, gpa: float) -> None:
+  methods                                               self._name = name
+                                                        self.set_gpa(gpa)
+      ­ getter get_gpa() reads
+      ­ setter set_gpa(v) validates, then        def get_gpa(self) -> float:
+                                                        return self._gpa
+         writes
+                                                 def set_gpa(self, v: float) -> None:
+· It works, but                                         if not 0 <= v <= 10:
+                                                               raise ValueError("gpa out of range")
+      ­ calls are noisy:                                self._gpa = v
+         s.set_gpa(s.get_gpa() + 1)
+                                           s = Student("An", 8.5)
+      ­ not idiomatic Python
+                                           s.set_gpa(s.get_gpa() + 1)
+· Python's answer: properties
+                                           print(s.get_gpa())                 # 9.5
+
+                                           Faculty of Information Technology                         9
+Read-Only Property with @property
+
+· @property turns a method into   class BankAccount:
+  an attribute-like getter              def __init__(self, owner: str) -> None:
+                                               self._owner = owner
+· Clients write acc.balance ­ no               self._balance = 0.0
+  parentheses
+                                        @property
+· No setter defined  read-only          def balance(self) -> float:
+  from outside
+                                               return self._balance
+· The real data stays in
+  _balance                              def deposit(self, amount: float) -> None:
+                                               self._balance += amount
+
+                                  acc = BankAccount("An")
+
+                                  acc.deposit(50)
+
+                                  print(acc.balance)                 # 50.0
+
+                                  acc.balance = 0                    # AttributeError
+
+                                  Faculty of Information Technology                    10
+How a Property Works
+
+client writes...      ...Python calls                    read  getter
+
+               s.gpa                       @property
+                                       def gpa(self)
+
+s.gpa = 9.5                  @gpa.setter                 assign  setter
+                      def gpa(self, value)
+
+del s.gpa             @gpa.deleter                       delete  deleter (rare)
+                      def gpa(self)
+
+Clients cannot tell a property from a plain attribute  you can turn an attribute into a property later without
+changing client code.
+
+                      Faculty of Information Technology                                                         11
+Validated Setter
+
+· @<name>.setter defines what   class Student:
+  happens on assignment
+                                def __init__(self, name: str, gpa: float) -> None:
+· Validate before storing
+                                self.name = name
+· __init__ also goes through
+  the setter  new objects are   self.gpa = gpa                            # uses the setter
+  checked too
+                                @property
+· Even s.gpa += 1 uses getter,  def gpa(self) -> float:
+  then setter
+                                      return self._gpa
+
+                                @gpa.setter
+                                def gpa(self, value: float) -> None:
+
+                                      if not 0 <= value <= 10:
+                                             raise ValueError("gpa out of range")
+
+                                      self._gpa = value
+
+                                s = Student("An", 8.5)
+
+                                s.gpa += 1
+
+                                print(s.gpa)                       # 9.5
+
+                                s.gpa = 11                         # ValueError
+
+                                Faculty of Information Technology                            12
+Computed Properties
+
+· A property can compute its     class Rectangle:
+  value from other attributes          def __init__(self, w: float, h: float) -> None:
+                                              self.width = w
+· Nothing extra is stored                     self.height = h
+  always consistent
+                                       @property
+· Keep it cheap: clients expect        def area(self) -> float:
+  attribute access to be fast
+                                              return self.width * self.height
+· Use a method for slow work or
+  when arguments are needed            @property
+                                       def is_square(self) -> bool:
+
+                                              return self.width == self.height
+
+                                 r = Rectangle(3, 4)                # 12
+                                 print(r.area)                      # 16 True
+                                 r.width = 4
+                                 print(r.area, r.is_square)
+
+                                 Faculty of Information Technology                      13
+Start Simple, Add a Property Later
+
+Start with a public attribute; add a property later ­ clients do not change
+
+Version 1: plain attribute                       Version 2: validated property
+
+   class Course:                                 class Course:
+          def __init__(self, cap: int) -> None:        def __init__(self, cap: int) -> None:
+                self.capacity = cap                           self.capacity = cap
+
+   c = Course(40)                                @property
+   c.capacity = 50                               def capacity(self) -> int:
+   print(c.capacity) # 50
+                                                       return self._capacity
+
+                                                 @capacity.setter
+                                                 def capacity(self, v: int) -> None:
+
+                                                       if v <= 0:
+                                                              raise ValueError("capacity > 0")
+
+                                                       self._capacity = v
+
+                                                 c = Course(40)  # ValueError
+                                                 c.capacity = 0
+
+Faculty of Information Technology                                                               14
+Pitfall: A Property That Calls Itself
+
+Inside the property, store the value under a different name (_gpa)
+
+Wrong                                            Right
+
+class Student:                                      class Student:
+                                                           @property
+       @property                                           def gpa(self) -> float:
+                                                                 return self._gpa
+       def gpa(self) -> float:
+                                                           @gpa.setter
+       return self.gpa          # calls itself!            def gpa(self, v: float) -> None:
+
+       @gpa.setter                                               self._gpa = v
+
+       def gpa(self, v: float) -> None:
+
+       self.gpa = v             # calls itself!
+
+s = Student()                                    s = Student()
+s.gpa = 9 # RecursionError                       s.gpa = 9
+                                                 print(s.gpa) # 9
+
+                                         Faculty of Information Technology                   15
+Tell, Don't Ask
+
+Tell an object what to do; don't pull its data out to decide for it
+
+Ask: client decides, then changes state  Tell: object decides
+
+   # client code                            class BankAccount:
+   if acc.balance >= amount:                       ...
+                                                   def withdraw(self, amount: float) -> bool:
+          acc._balance -= amount                         if amount > self._balance:
+          print("paid")                                         return False
+   else:                                                 self._balance -= amount
+          print("not enough money")                      return True
+
+                                            # client code
+                                            if acc.withdraw(amount):
+
+                                                   print("paid")
+                                            else:
+
+                                                   print("not enough money")
+
+                                         Faculty of Information Technology                     16
+Immutable Objects
+
+· An immutable object cannot change after it is created
+
+· Benefits
+
+      · safe to share ­ no defensive copies (Lecture 04)
+      · can be hashed: usable as dict keys and in sets
+      · easier to reason about and to use from several threads
+
+· Built-in immutable types: int, float, str, tuple, frozenset
+
+· For your own classes
+
+      · read-only properties, no methods that change state
+      · store collections as tuples
+      · or simply @dataclass(frozen=True) (later today)
+
+· "Changing" operations return a new object: s.upper(), f + g
+
+                   Faculty of Information Technology            17
+Read-Only Objects with Tuples
+
+· Store the data as a tuple:    Point = tuple[int, int]
+  returning it needs no copy
+                                class Polygon:
+· Only a getter  the attribute        def __init__(self, points: list[Point]) -> None:
+  cannot be reassigned                       self._points = tuple(points)
+
+· "Modifying" methods return a  @property
+  new object                    def points(self) -> tuple[Point, ...]:
+
+· Compare with the defensive          return self._points
+  copies of Lecture 04
+                                def moved(self, dx: int, dy: int) -> "Polygon":
+                                      return Polygon([(x + dx, y + dy)
+                                                                 for x, y in self._points])
+
+                                p = Polygon([(0, 0), (1, 0), (0, 1)])
+
+                                q = p.moved(1, 1)                  # new object
+
+                                print(p.points[0], q.points[0]) # (0, 0) (1, 1)
+
+                                p.points.append((5, 5))            # AttributeError
+
+                                Faculty of Information Technology                            18
+Summary
+
+· Encapsulation protects the class invariant and hides implementation details
+· Python uses conventions: _name = internal; __name = name-mangled (not security)
+· Prefer @property to get_x()/set_x()
+
+       · read-only, validated setter, computed value
+       · start with a plain attribute; add a property later ­ clients don't change
+
+· Tell, Don't Ask: let the object make decisions about its own data
+· Immutable objects are safe to share and hashable; __slots__ fixes attribute names
+· @dataclass generates __init__, __repr__, __eq__ (+ order, frozen)
+
+       · field(default_factory=list), validation in __post_init__
+
+Faculty of Information Technology                                                    27
+Exercise 1: A Protected Bank Account
+
+Write BankAccount whose balance can never               Expected usage
+become negative
+                                                           acc = BankAccount("An", 100)
+1. account.py: BankAccount(owner: str, balance:            acc.deposit(50)
+     int = 0)                                              acc.withdraw(30)
+     ­ empty owner or balance < 0  ValueError              print(acc.balance, acc)
+     ­ store in _owner, _balance                           for amount in [500, -5]:
+
+2. Read-only properties owner and balance (no setters)            try:
+                                                                        acc.withdraw(amount)
+3. deposit(amount: int) -> None, withdraw(amount:
+     int) -> None                                                 except ValueError as e:
+     ­ amount <= 0  ValueError("amount must be >                        print("ValueError:", e)
+         0")
+     ­ more than the balance  ValueError("insufficient     try:
+         funds")                                                  acc.balance = 1_000_000 # type: ignore[misc]
+     ­ on error the balance is unchanged
+                                                           except AttributeError:
+4. __repr__  BankAccount('An', 120)                               print("balance is read-only")
+
+                                                           120 BankAccount('An', 120)
+                                                           ValueError: insufficient funds
+                                                           ValueError: amount must be > 0
+                                                           balance is read-only
+
+Faculty of Information Technology                                                                               28
+Exercise 2: Temperature Properties
+
+Write Temperature with a validated, a computed         Expected usage
+and a read-only property
+                                                          t = Temperature(25)
+1. temperature.py: Temperature(celsius: float =           print(t.celsius, t.fahrenheit)
+     0.0)                                                 t.fahrenheit = 212
+     ­ stores only self._celsius (a float)                print(t, t.kelvin)
+     ­ __init__ assigns through the celsius setter        for c in [-300, -273.15]:
+
+2. Property celsius with a setter                                try:
+     ­ below -273.15  ValueError("below absolute                       t.celsius = c
+         zero")                                                        print("ok", t.kelvin)
+
+3. Property fahrenheit (C * 9 / 5 + 32) with a setter            except ValueError as e:
+     that converts back and reuses the celsius setter                  print("ValueError:", e)
+
+4. Read-only property kelvin (C + 273.15)                 print(sorted(vars(t)))
+5. __repr__  Temperature(100.0)
+                                                          25.0 77.0
+                                                          Temperature(100.0) 373.15
+                                                          ValueError: below absolute zero
+                                                          ok 0.0
+                                                          ['_celsius']
+
+Faculty of Information Technology                                                               29
+Exercise 3: Name Mangling: Predict
+
+Predict the output, then explain what __name really       Code
+does
+                                                             class Account:
+1. Before running, write the output of lines (1)­(5) in             def __init__(self, pin: str) -> None:
+     mangling.md                                                           self.__pin = pin
+                                                                           self._owner = "An"
+2. For each line give a one-sentence reason
+     ­ when is __pin renamed, and to what?                          def check(self, pin: str) -> bool:
+     ­ why does (3) not change the PIN?                                    return pin == self.__pin
+
+3. Run the code and correct your answers                  a = Account("1234")                 # (1)
+                                                          print(a.__dict__)                   # (2)
+4. Finish with 2­3 sentences: is __name a security        print(a._Account__pin)              # (3)
+     feature? What should you use instead for "internal"  a.__pin = "0000"                    # (4)
+     data?                                                print(a.check("0000"), a.__dict__)  # (5)
+                                                          print(Account("1").__pin)
+
+Faculty of Information Technology                                                                          30
+Exercise 6: Tell, Don't Ask: Library
+
+Refactor client code that asks a book for its state and       Expected usage
+then changes it
+                                                                 lib = Library()
+1. Starting point (client code ­ ask):                           lib.add(Book("111", "Clean Code"))
+                                                                 lib.lend("111")
+­ if lib.books[isbn].available:                                  print(lib.is_available("111"))
+                                                                 try:
+­  lib.books[isbn].available = False
+                                                                        lib.lend("111")
+2. Book(isbn: str, title: str): read-only properties             except ValueError as e:
+     isbn, title, available
+                                                                        print("ValueError:", e)
+     ­ check_out() / check_in(): wrong state  ValueError         lib.give_back("111")
+         (see output; ... is not checked out)                    print(lib.is_available("111"))
+
+3. Library: add(book) (duplicate isbn  ValueError),              False
+     lend(isbn), give_back(isbn), is_available(isbn) -           ValueError: 'Clean Code' is already checked out
+     > bool                                                      True
+
+     ­ unknown isbn  KeyError; books kept in private _books:
+         dict[str, Book]
+
+4. Client code only tells: lib.lend(isbn)
+
+                                           Faculty of Information Technology                                      33
+

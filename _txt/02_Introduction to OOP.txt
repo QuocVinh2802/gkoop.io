@@ -1,0 +1,640 @@
+Object-Oriented
+Programming
+
+Introduction to OOP
+
+Tran Duy Hoang
+Topics Covered
+
+· Procedural vs object-oriented thinking
+· Abstraction; objects = state + behavior
+· Class vs object; defining classes, methods and self
+· Attributes; objects working together
+· Black-box principle: interface vs implementation
+· __str__ and __repr__
+· Worked example: designing BankAccount
+· The four pillars of OOP
+
+Faculty of Information Technology                      2
+Programming Paradigms
+
+· A paradigm is a style of organizing programs
+· Procedural: a program is a sequence of steps grouped into functions
+
+      · data is passed around and changed by functions
+
+· Object-oriented (OO): a program is a set of objects that work together
+
+      · each object keeps its own data and the operations on that data
+
+· Others: functional, logic, event-driven, ...
+· Python is multi-paradigm: you can mix styles
+
+      · this course: how to design programs with objects
+
+Faculty of Information Technology                                         3
+Procedural Style: Students as Dicts
+
+· Data: a dict per student       def make_student(sid: str, name: str) -> dict:
+                                       return {"sid": sid, "name": name, "scores": []}
+· Behavior: separate functions
+  that receive the dict          def add_score(student: dict, score: float) -> None:
+                                       student["scores"].append(score)
+· Works well for small scripts
+                                 def average(student: dict) -> float:
+· Every function must know the         s = student["scores"]
+  dict layout (key names, value        return sum(s) / len(s) if s else 0.0
+  types)
+
+                                 an = make_student("23120001", "An")
+
+                                 add_score(an, 8)
+
+                                 add_score(an, 9)
+
+                                 print(average(an))                 # 8.5
+
+                                 Faculty of Information Technology                      4
+What Can Go Wrong?
+
+· Data and functions are                an = make_student("23120001", "An")
+  separate: nothing ties them
+  together                              an["score"] = [9]                  # typo: new key!
+                                        add_score(an, 15)                  # invalid score accepted
+· Any code can change the data          an["scores"] = "none"              # wrong type
+  in any way
+                                        print(average(an))                 # TypeError
+      ­ typos silently create new keys
+      ­ invalid values are accepted
+
+· Rules ("score in 0..10") are not
+  enforced in one place
+
+· Changing the dict layout breaks
+  code everywhere
+
+                                        Faculty of Information Technology                            5
+Object-Oriented Style: a Student Class
+
+· A class bundles the data and  class Student:
+  the operations on it                """A student with a list of scores."""
+
+· Each student is an object of        def __init__(self, sid: str, name: str) -> None:
+  class Student                              self.sid = sid
+                                             self.name = name
+· Rules are checked inside the               self.scores: list[float] = []
+  class
+                                      def add_score(self, score: float) -> None:
+· Callers ask the object to do               if not 0 <= score <= 10:
+  things: an.add_score(9)                           raise ValueError("score must be in [0, 10]")
+                                             self.scores.append(score)
+
+                                      def average(self) -> float:
+                                             if not self.scores:
+                                                    return 0.0
+                                             return sum(self.scores) / len(self.scores)
+
+                                Faculty of Information Technology                                 6
+Using the Student Class
+
+· Create objects by calling the     an = Student("23120001", "An")     # An 8.5
+  class                             an.add_score(8)
+                                    an.add_score(9)
+· Call methods with dot             print(an.name, an.average())
+  notation:
+  object.method(args)               binh = Student("23120002", "Binh")
+
+· Invalid data is rejected at once  print(binh.average())              # 0.0
+
+· Code reads like the problem:      an.add_score(15)                   # ValueError
+  "add a score to An"
+
+                                    Faculty of Information Technology                7
+Procedural vs Object-Oriented
+
+Not "good vs bad": choose what fits the problem ­ OOP shines as programs grow
+
+Building block         Procedural                         Object-oriented
+Data and operations    functions                          objects (classes)
+Who changes the data?  separate                           bundled together
+Checking rules         any function                       the object's own methods
+Reuse                  scattered in callers               in one place (the class)
+Good for               call functions                     composition, inheritance
+                       small scripts, pipelines           large programs, many concepts
+
+                       Faculty of Information Technology                                 8
+Abstraction
+
+Abstraction: keep only the details that matter for the problem, ignore the rest
+
+     Real world        Grade management system                 Model (class)
+                                    needs...
+    Real student                                                  Student
+                                                          sid, name, scores
+ name, student ID
+birthday, hometown                                             add_score()
+height, favorite food                                           average()
+
+  hobbies, friends
+      scores, ...
+
+A library system would model a different Student (member ID, borrowed books) ­ the abstraction depends on the purpose
+
+                       Faculty of Information Technology                         9
+An Object = State + Behavior
+
+acc : BankAccount  State ­ the attribute values at a given moment (data)
+
+    owner = "An"
+   number = "001"
+    balance = 500
+
+deposit(amount)    Behavior ­ what the object can do (methods);
+withdraw(amount)   methods may change the state
+
+     balance()
+
+Each object also has an identity: two accounts with the same state are still two different objects
+
+                   Faculty of Information Technology                                                10
+You Already Use Objects
+
+· Every value in Python is an       name = "nguyen van an"             # Nguyen Van An
+  object with methods               print(name.title())                #4
+                                    print(name.count("n"))
+· str, list, dict are classes                                          # list changes itself
+  written for you                   names = ["An", "Binh"]             # ['An', 'Binh', 'Chi']
+                                    names.append("Chi")
+· "an".upper() ­ ask the string     print(names)                       # <class 'str'>
+  object to make an uppercase                                          # <class 'list'>
+  copy                              print(type(name))
+                                    print(type(names))
+· names.append("Chi") ­ ask
+  the list object to change itself
+
+· OOP = learning to write your
+  own classes
+
+                                    Faculty of Information Technology                           11
+Class vs Object
+
+           class Student                          creates              an : Student
+                                                (instances)
+                  sid: str                                           sid = "23120001"
+                 name: str                                               name = "An"
+         scores: list[float]
+                                                                     scores = [8, 9]
+                add_score()
+                 average()                                           binh : Student
+
+Class = blueprint / type                                             sid = "23120002"
+describes attributes and methods                                       name = "Binh"
+                                                                         scores = []
+Object = instance: its own state, same methods
+                                                                      chi : Student
+
+                                                                     sid = "23120003"
+                                                                        name = "Chi"
+
+                                                                      scores = [7.5]
+
+                                  Faculty of Information Technology                    12
+Class vs Object in Code
+
+· One class, many objects           an = Student("23120001", "An")
+                                    binh = Student("23120002", "Binh")
+· Each object has its own           an.add_score(9)
+  attribute values
+                                    print(an.scores, binh.scores)       # [9] []
+· All objects of a class share the  print(an is binh)                   # False
+  same methods                      print(type(an).__name__)            # Student
+                                    print(isinstance(binh, Student))    # True
+· type(obj) gives the class;        print(isinstance("An", Student))    # False
+  isinstance(obj, C) tests it
+
+                                    Faculty of Information Technology              13
+Anatomy of a Class                                            class keyword + name in PascalCase
+                                                              docstring: what the class represents
+   class Student:
+          """A student with a list of scores."""              __init__: initializer, runs when an object is
+                                                             created (details: Lecture 04)
+          def __init__(self, sid: str, name: str) -> None:    attributes: created by assigning to self.<name>
+                 self.sid = sid
+                 self.name = name                             methods: functions defined in the class; first
+                 self.scores: list[float] = []               parameter is self
+
+          def add_score(self, score: float) -> None:         Methods are separated by one blank line, classes
+                 self.scores.append(score)                   by two (PEP 8)
+
+          def average(self) -> float:
+                 if not self.scores:
+                        return 0.0
+                 return sum(self.scores) / len(self.scores)
+
+Faculty of Information Technology                            14
+Methods and self
+
+· an.add_score(8) means         an = Student("23120001", "An")
+  Student.add_score(an, 8)
+                                an.add_score(8)
+· self = the object before the
+  dot                           Student.add_score(an, 9) # same thing
+
+· Use self.attr and             print(an.scores)                   # [8, 9]
+  self.method() inside
+  methods                       class Counter:                     # forgot self
+                                      def increment():
+· Forgetting self  TypeError                 pass
+
+                                Counter().increment()
+                                # TypeError: Counter.increment() takes 0
+                                # positional arguments but 1 was given
+
+                                Faculty of Information Technology                 15
+Attributes
+
+· Read and assign attributes with    an = Student("01", "An")
+  obj.attr                           binh = Student("02", "Binh")
+
+· Assigning to a new name            print(an.name)                     # An
+  creates a new attribute ­ only
+  on that object!                    an.name = "Anh"                    # change state
+
+      ­ easy source of bugs: a typo  an.gpa = 9.0                       # NEW attribute, only on an
+         creates an attribute
+                                     print(hasattr(binh, "gpa")) # False
+· Rule: create all attributes in
+  __init__                           print(vars(an))
+
+· vars(obj) / obj.__dict__           An
+  shows the object's attributes      False
+                                     {'sid': '01', 'name': 'Anh', 'scores': [], 'gpa': 9.0}
+
+                                     Faculty of Information Technology                               16
+Objects Working Together
+
+Objects send messages by calling methods: best() asks each Student for its average
+
+A Course holds Student objects                                 Using them
+
+   class Course:                                               oop = Course("CSC10003", limit=2)
+          def __init__(self, code: str,                        an = Student("01", "An")
+                                limit: int) -> None:           binh = Student("02", "Binh")
+                self.code = code                               an.add_score(9)
+                self.limit = limit                             binh.add_score(7)
+                self.students: list[Student] = []
+                                                               print(oop.enroll(an))  # True
+          def enroll(self, s: Student) -> bool:
+                if len(self.students) >= self.limit:           print(oop.enroll(binh)) # True
+                       return False
+                self.students.append(s)                        chi = Student("03", "Chi")
+                return True
+                                                               print(oop.enroll(chi)) # False: full
+          def best(self) -> Student:
+                return max(self.students,                      print(oop.best().name) # An
+                                   key=lambda s: s.average())
+
+Faculty of Information Technology                                                                    17
+The Black-Box Principle
+
+Users of an object see what it does (its interface), not how it does it (its implementation)
+
+Client code                              deposit()                          hidden implementation
+                                         withdraw()
+                                                                            _balance
+                                                                            _history
+                                                                            validation rules
+                                                                            storage format
+
+· Simpler to use                         balance()
+· Object protects its own rules
+· Internals can change without breaking
+clients
+
+                                         public interface
+
+                                         Faculty of Information Technology                         18
+Interface vs Implementation
+
+Same interface add_score() / average()  client code works with both versions
+
+Version 1: keeps all scores                           Version 2: keeps total and count
+
+   class Student:                                        class Student:
+          def __init__(self, name: str) -> None:                def __init__(self, name: str) -> None:
+                self.name = name                                      self.name = name
+                self._scores: list[float] = []                        self._total = 0.0
+                                                                      self._count = 0
+          def add_score(self, score: float) -> None:
+                self._scores.append(score)                      def add_score(self, score: float) -> None:
+                                                                      self._total += score
+          def average(self) -> float:                                 self._count += 1
+                if not self._scores:
+                       return 0.0                               def average(self) -> float:
+                return (sum(self._scores)                             if self._count == 0:
+                              / len(self._scores))                           return 0.0
+                                                                      return self._total / self._count
+
+Faculty of Information Technology                                                                           19
+Python's Convention: Leading Underscore
+
+· Python has no private         class BankAccount:
+  keyword
+                                def __init__(self, owner: str) -> None:
+· A name starting with _ means
+  "internal ­ do not use from   self.owner = owner                 # public
+  outside"
+                                self._balance = 0                  # internal
+· Only a convention: Python
+  does not stop you             def deposit(self, amount: int) -> None:
+                                      if amount <= 0:
+· Public interface = names                   raise ValueError("invalid amount")
+  without _                           self._balance += amount
+
+· Details (@property, name      def balance(self) -> int:
+  mangling): Lecture 05               return self._balance
+
+                                acc = BankAccount("An")
+
+                                acc.deposit(100)
+
+                                print(acc.balance()) # 100
+
+                                acc._balance = -5                  # works, but breaks the rule
+
+                                Faculty of Information Technology                                20
+Printing Objects: __str__ and __repr__
+
+· Default output:                class Fraction:
+  <__main__.Fraction object            def __init__(self, num: int, den: int) -> None:
+  at 0x...>                                   self.num = num
+                                              self.den = den
+· __str__: readable text for
+  users (print, str, f-strings)        def __str__(self) -> str:
+                                              return f"{self.num}/{self.den}"
+· __repr__: exact text for
+  developers (REPL, lists),            def __repr__(self) -> str:
+  ideally valid code                          return f"Fraction({self.num}, {self.den})"
+
+· Python calls these dunder      f = Fraction(1, 2)  # 1/2
+  methods for you (Lecture 06)   print(f)            # f = 1/2
+                                 print(f"f = {f}")   # [Fraction(1, 2)]
+                                 print([f])          # Fraction(1, 2)
+                                 print(repr(f))
+
+                                 Faculty of Information Technology                        21
+From a Problem to Classes
+
+· Read the problem description and look for
+
+      · nouns  candidate classes or attributes
+      · verbs  candidate methods
+
+· A noun with its own data and behavior  a class; a simple value  an attribute
+· Example: "A member can borrow a book from the library. Each book has a title,
+
+   an author and an ISBN."
+
+      · classes: Member, Book, Library
+      · attributes of Book: title, author, isbn
+      · methods: Library.lend(book, member), Member.borrow(book)
+
+Faculty of Information Technology  22
+Worked Example: BankAccount Requirements
+
+Step 1: extract classes, attributes, methods and rules from the text
+
+Requirement                        Nouns / verbs                      Design decision
+                                                                      class BankAccount; attributes number,
+An account has a number, an owner and account, number, owner,         owner, _balance
+                                                                      methods deposit(amount),
+a balance                          balance                            withdraw(amount)
+                                                                      checked inside withdraw
+Customers deposit and withdraw money deposit, withdraw
+                                                                      raise ValueError otherwise
+The balance can never be negative  rule (invariant)
+                                                                      attribute _history: list[str]
+Amounts must be positive           rule
+
+Each account keeps a transaction history history
+
+                                   Faculty of Information Technology                                         23
+BankAccount: Design
+
+                    BankAccount  · A UML class box: name, attributes, methods (full
+                                 notation: Lecture 03)
++ number: str                    · + public, - internal (_name in Python)
++ owner: str                     · Invariant: _balance >= 0 at all times
+- _balance: int                  · withdraw returns False when money is not enough
+- _history: list[str]            · Invalid amounts raise ValueError
+                                 · history() returns a copy, so callers cannot change it
++ deposit(amount: int)
++ withdraw(amount: int): bool
++ balance(): int
++ history(): list[str]
++ __str__(): str
+
+                                 Faculty of Information Technology                        24
+BankAccount: Implementation
+
+State and deposit                                          Withdraw and queries
+
+   class BankAccount:                                                def withdraw(self, amount: int) -> bool:
+          """Balance is never negative."""                                  if amount <= 0:
+                                                                                  raise ValueError("invalid amount")
+          def __init__(self, number: str,                                   if amount > self._balance:
+                                owner: str) -> None:                              return False # not enough money
+                                                                            self._balance -= amount
+                 self.number = number                                       self._history.append(f"-{amount}")
+                 self.owner = owner                                         return True
+                 self._balance = 0
+                 self._history: list[str] = []                       def balance(self) -> int:
+                                                                            return self._balance
+          def deposit(self, amount: int) -> None:
+                 if amount <= 0:                                     def history(self) -> list[str]:
+                       raise ValueError("invalid amount")                   return list(self._history)
+                 self._balance += amount
+                 self._history.append(f"+{amount}")                  def __str__(self) -> str:
+                                                                            return (f"{self.owner}: "
+                                                                                         f"{self._balance}")
+
+Faculty of Information Technology                                                                                     25
+BankAccount: Using It
+
+· Clients use only the public    acc = BankAccount("001", "An")
+  methods                        acc.deposit(500)
+
+· Every method keeps the object  print(acc.withdraw(200))           # True
+  valid                          print(acc.withdraw(1000))          # False
+                                 print(acc.balance())               # 300
+· Invalid requests are rejected  print(acc.history())               # ['+500', '-200']
+  (return False or raise)        print(acc)                         # An: 300
+
+· Easy to test each behavior     acc.deposit(-5)                    # ValueError
+  separately (Lecture 11)
+
+                                 Faculty of Information Technology                      26
+The Four Pillars of OOP
+
+Encapsulation            Abstraction               Inheritance                                 Polymorphism
+
+  Bundle data with its   Model only what matters;  Build new classes from     One interface, many
+methods; hide internals  expose simple operations    existing ones (IS-A)  forms: same call, different
+
+  behind an interface                                                                 behavior
+
+Lecture 05               Lectures 02, 08           Lectures 07, 09                             Lecture 08
+
+Today: objects, classes and the black-box idea ­ the base on which all four pillars are built
+
+                         Faculty of Information Technology                                                   27
+Summary
+
+· Procedural: data + separate functions; OO: objects that bundle data and behavior
+· Abstraction: model only what the problem needs
+· Object = state (attributes) + behavior (methods) + identity
+· Class = blueprint; object = instance with its own state
+· obj.method(x)  Class.method(obj, x); self is the object
+· Create all attributes in __init__; _name marks internal names
+· Black box: clients depend on the interface, not the implementation
+· __str__ for users, __repr__ for developers
+
+Faculty of Information Technology                                                   28
+Exercise 1: Hotel Booking
+
+Implement the hotel booking system as package hotel/            Expected usage
+
+1. hotel/: guest.py, room.py, payment.py, reservation.py,          hotel = Hotel("Sunrise")
+     hotel.py (one class each) + __init__.py re-exporting them     r101 = Room("101", "single", 500_000)
+                                                                   hotel.add_room(r101)
+2. Absolute imports (from hotel.room import Room); no              an = Guest("G1", "An", "0901")
+     cycles: guest/room/payment import nothing from hotel,         res = hotel.book(an, r101, date(2026, 12, 1),
+     reservation imports those 3, hotel.py all 4
+                                                                                               date(2026, 12, 3))
+3. Reservation: nights(), total_price(), pay(method) ->            print(res.nights(), res.total_price())
+     Payment, is_paid(), __str__                                   try:
+
+4. Hotel: add_room, available_rooms, book(guest, room,                    hotel.book(an, r101, date(2026, 12, 2),
+     check_in, check_out), reservations_of(guest),                                          date(2026, 12, 4))
+     payments()
+                                                                   except ValueError as err:
+5. ValueError: check_out <= check_in, overlapping stay,                   print("Rejected:", err)
+     paying twice, method not in cash/card/transfer
+                                                                   res.pay("card")
+6. python main.py shows booking, rejected overlap, payment, a      print(*hotel.reservations_of(an))
+     guest's reservations
+                                                                   2 1000000
+                                                                   Rejected: room 101 is not available
+                                                                   #1 room 101 2026-12-01..2026-12-03 paid
+
+Check: ruff check . and mypy --strict . pass in the folder with main.py
+
+Faculty of Information Technology                                                                                  29
+Exercise 2: Class Fraction
+
+In fraction.py, write class Fraction whose methods        Expected usage
+return new objects
+                                                             a, b = Fraction(1, 2), Fraction(6, -8)
+1. Fraction(num: int, den: int = 1); den == 0                print(a, b, repr(b))
+     ZeroDivisionError                                       print(a.add(b), a.mul(b), a)
+                                                             print(a.add(Fraction(3, 2)))
+2. Always stored reduced with den > 0 (use math.gcd):        print(a.compare(b), b.compare(a),
+     Fraction(6, -8) has num == -3, den == 4
+                                                                       a.compare(Fraction(2, 4)))
+3. add(other) and mul(other) return a new Fraction;          try:
+     self never changes
+                                                                    Fraction(1, 0)
+4. compare(other) -> int: -1, 0 or 1 (cross-multiply, no     except ZeroDivisionError as err:
+     float)
+                                                                    print("Error:", err)
+5. __str__  "3/4", or "2" when den == 1; __repr__ 
+     "Fraction(-3, 4)"                                       1/2 -3/4 Fraction(-3, 4)
+                                                             -1/4 -3/8 1/2
+6. Type hints: other: "Fraction" and return "Fraction"       2
+                                                             1 -1 0
+                                                             Error: denominator must not be 0
+
+Check: ruff check and mypy --strict fraction.py pass; TA also tests Fraction(0, 5)  0
+
+Faculty of Information Technology                                                                    30
+Exercise 3: Class Student
+
+In student.py, write class Student with three scores       Expected usage
+and a rank
+                                                              students = [Student("An", 9, 8.5, 8.5),
+1. Student(name: str, math: float, physics: float,                                Student("Binh", 7, 6.5, 8),
+     chemistry: float)                                                            Student("Chi", 5, 4, 6.5),
+                                                                                  Student("Dung", 3, 5, 4)]
+2. Empty name or a score outside 0..10  ValueError (e.g.
+     "invalid score: 11")                                     for st in students:
+                                                                     print(st)
+3. average() -> float: mean of the 3 scores, rounded to 2
+     decimals                                                 try:
+                                                                     Student("Em", 11, 8, 8)
+4. rank() -> str: "Excellent" (average  8.5), "Good" (
+     7), "Average" ( 5), else "Weak"                          except ValueError as err:
+                                                                     print("Error:", err)
+5. __str__  "An: 8.67 (Excellent)" (always 2
+     decimals)                                                An: 8.67 (Excellent)
+                                                              Binh: 7.17 (Good)
+6. Docstrings for the class and every method                  Chi: 5.17 (Average)
+                                                              Dung: 4.00 (Weak)
+                                                              Error: invalid score: 11
+
+Check: ruff check and mypy --strict student.py pass; TA tests the boundaries 8.5, 7 and 5
+
+Faculty of Information Technology                                                                              31
+Exercise 4: From Dicts to Book and Library
+
+Rewrite procedural book code as classes Book and            Expected usage
+Library
+                                                               lib = Library()
+1. Start: books = [{"isbn": "1", "title": "OOP",               lib.add(Book("1", "OOP"))
+     "on_loan": False}] with functions lend(books, isbn),      lib.add(Book("2", "Algorithms"))
+     give_back(books, isbn)                                    print(lib.lend("1"), lib.lend("1"))
+                                                               print(lib.available())
+2. Book(isbn: str, title: str); a new book has                 print(lib.give_back("1"), lib.give_back("1"))
+     on_loan == False                                          try:
+
+3. Library() keeps _books: dict[str, Book]; add(book)                 lib.lend("9")
+     with a duplicate ISBN  ValueError                         except KeyError as err:
+
+4. lend(isbn) -> bool / give_back(isbn) -> bool:                      print("Unknown ISBN:", err)
+     False if already on loan / not on loan; unknown ISBN 
+     KeyError                                                  True False
+                                                               ['Algorithms']
+5. available() -> list[str]: titles not on loan, A  Z          True False
+                                                               Unknown ISBN: '9'
+6. File library.py; no dicts used as records any more
+
+Check: ruff check and mypy --strict library.py pass; same behaviour as the procedural version
+
+Faculty of Information Technology                                                                             32
+Exercise 5: BankAccount.transfer
+
+Add transfer() to this lecture's BankAccount (file          Expected usage
+bank.py)
+                                                               an = BankAccount("001", "An")
+1. def transfer(self, to: "BankAccount", amount:               binh = BankAccount("002", "Binh")
+     int) -> bool                                              an.deposit(500)
+                                                               print(an.transfer(binh, 200),
+2. Reuse withdraw / deposit: invalid amount 
+     ValueError; not enough money  False and nothing                     an.transfer(binh, 900))
+     changes                                                   print(an, "|", binh)
+                                                               print(an.history(), binh.history())
+3. to is self  ValueError("cannot transfer to the              try:
+     same account")
+                                                                      an.transfer(an, 10)
+4. History: sender gets "-200 to 002", receiver "+200 from     except ValueError as err:
+     001"
+                                                                      print("Error:", err)
+5. Docstring names the invariants for both accounts:
+     balances stay  0, their sum is unchanged                  True False
+                                                               An: 300 | Binh: 200
+                                                               ['+500', '-200 to 002'] ['+200 from 001']
+                                                               Error: cannot transfer to the same account
+
+Check: ruff check and mypy --strict bank.py pass; TA checks both balances after a failed transfer
+
+Faculty of Information Technology                                                                          33
+

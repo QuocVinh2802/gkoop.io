@@ -1,0 +1,678 @@
+Object-Oriented
+Programming
+
+Object Life Cycle & Object Model
+
+Tran Duy Hoang
+Topics Covered
+
+· Names, references and objects
+· Creating objects: __new__ and __init__
+· Class attributes vs instance attributes
+· Instance, class and static methods
+· Copying objects: shallow vs deep
+· End of life: reference counting and garbage collection
+· Ownership: composition vs aggregation (UML from Lecture 03, revisited)
+
+Faculty of Information Technology                                         2
+Everything Is an Object
+
+· In Python, every value is an        x = 42
+  object: numbers, strings, lists,    print(type(x))
+  functions, classes...               print(id(x))
+
+· Every object has                    def greet():
+                                             return "hi"
+      ­ an identity ­ id(obj), never
+         changes                      print(type(greet))
+
+      ­ a type ­ type(obj), decides   class Fraction:
+         what it can do                      pass
+
+      ­ a value ­ its data            print(type(Fraction))
+
+· A class is itself an object of      <class 'int'>
+  type type                           140712834794824
+                                      <class 'function'>
+                                      <class 'type'>
+
+                                      Faculty of Information Technology  3
+Variables Are Names, Not Boxes
+
+a = [1, 2]     # no copy!                      names           object (in memory)
+b=a
+b.append(3)    # [1, 2, 3]                           a                     list
+print(a)       # True                                                  [1, 2, 3]
+print(a is b)                                        b
+
+An assignment binds a name to an object.       One object, two names  a change made through b
+b = a makes b refer to the same object as a ­  is visible through a.
+nothing is copied.
+
+                            Faculty of Information Technology                                  4
+Mutable vs Immutable Objects
+
+Whether sharing an object is safe depends on whether it can change
+
+Kind         Built-in types                                    Can the value change after creation?
+
+Immutable    int, float, bool, str, tuple, frozenset           No ­ "changing" creates a new object
+
+Mutable      list, dict, set, most user-defined classes        Yes ­ in place, visible through every name
+
+Immutable                                             Mutable
+
+s = "hi"     # new str object                         u = [1]      # same list changed
+t=s          # hi hi!                                 v=u          # [1, 2] [1, 2]
+t += "!"                                              v += [2]
+print(s, t)                                           print(u, v)
+
+                               Faculty of Information Technology                                           5
+Identity vs Equality
+
+· a == b ­ do they have equal           a = [1, 2]
+  values?                               b = [1, 2]
+                                        c=a
+      ­ calls a.__eq__(b) (Lecture 06)
+                                        print(a == b)  # True
+· a is b ­ are they the same            print(a is b)  # False
+  object?                               print(a is c)  # True
+
+      ­ compares identities: id(a) ==   class Point:
+         id(b)                                def __init__(self, x, y):
+                                                     self.x = x
+· Use is only for singletons: x                      self.y = y
+  is None
+                                        print(Point(1, 2) == Point(1, 2)) # False!
+· By default, == on user objects
+  falls back to is
+
+                                        Faculty of Information Technology           6
+Passing Objects to Functions
+
+Python passes references to objects ("call by sharing"): the parameter is a new name for the
+same object
+
+Mutating the argument                          Rebinding the parameter
+
+def add_item(items, x):                        def reset(items):        # rebinds local name
+      items.append(x) # changes caller's list        items = []
+
+data = [1, 2]          # [1, 2, 3]             data = [1, 2]            # [1, 2]
+add_item(data, 3)                              reset(data)
+print(data)                                    print(data)
+
+                                    Faculty of Information Technology                         7
+Defining a Class and Creating Objects
+
+· A class defines the attributes   class Fraction:
+  and methods of its objects             def __init__(self, num: int, den: int) -> None:
+                                                self.num = num
+· __init__ is the initializer: it               self.den = den
+  sets up a new object's
+  attributes                             def value(self) -> float:
+                                                return self.num / self.den
+· self is the object being
+  initialized                      f = Fraction(1, 2)                 #12
+                                   print(f.num, f.den)                # 0.5
+· Calling the class creates an     print(f.value())
+  object: Fraction(1, 2)
+
+· Attributes are created by
+  assigning to self.<name>
+
+                                   Faculty of Information Technology                      8
+What Happens in Fraction(1, 2)?
+
+        1. Allocate              2. Initialize                      3. Return
+
+Fraction.__new__(Fraction)    obj.__init__(1, 2)               the object is bound
+  creates an empty object   sets obj.num, obj.den                  to the name f
+
+· You almost never write __new__ yourself ­ it is needed only for special cases (e.g., subclassing immutable
+types).
+· __init__ does not create the object and must return None; it only initializes it.
+
+                            Faculty of Information Technology                                                 9
+The Initializer __init__
+
+· Runs automatically right after the object is created
+· First parameter is always self
+· Must return None ­ returning anything else raises TypeError
+· Good practice
+
+      · Create all attributes in __init__ ­ other methods should not add new ones
+      · Leave the object in a valid state (respect the class invariant)
+      · Keep it simple: no heavy work such as reading files or network calls
+
+· A class without __init__ inherits object.__init__, which takes no
+   arguments
+
+Faculty of Information Technology                                                  10
+One Initializer, Many Ways to Call It
+
+· Python has no constructor           class Fraction:
+  overloading                               def __init__(self, num: int = 0, den: int = 1) -> None:
+                                                  self.num = num
+      ­ a second def __init__ simply              self.den = den
+         replaces the first
+                                      a = Fraction()                     # 0/1
+· Use default and keyword
+  arguments instead                   b = Fraction(3)                    # 3/1
+
+· For really different inputs, use    c = Fraction(1, 2)                 # 1/2
+  alternative constructors
+  (@classmethod, later in this        d = Fraction(den=4, num=1) # 1/4
+  lecture)
+
+                                      Faculty of Information Technology                              11
+Keeping Objects Valid
+
+· The class invariant is a            from math import gcd
+  condition every object must
+  always satisfy                      class Fraction:
+
+      ­ Fraction: den != 0, den > 0,  def __init__(self, num: int = 0, den: int = 1) -> None:
+         fraction in lowest terms
+                                      if den == 0:
+· __init__ checks its
+  arguments and normalizes the        raise ValueError("den must be != 0")
+  state
+                                      if den < 0:                        # sign goes to num
+· Invalid arguments  raise an
+  exception; never create a           num, den = -num, -den
+  broken object
+                                      g = gcd(num, den)
+
+                                      self.num = num // g
+
+                                      self.den = den // g
+
+                                      print(Fraction(2, -4).num) # -1
+                                      Fraction(1, 0) # ValueError
+
+                                      Faculty of Information Technology                        12
+Pitfall: Mutable Default Arguments
+
+Default values are evaluated once, when def runs ­ a mutable default is shared by all calls
+
+Wrong                                         Right
+
+class Course:                                    class Course:
+      def __init__(self, name, students=[]):            def __init__(self, name, students=None):
+             self.name = name                                  self.name = name
+             self.students = students                          if students is None:
+                                                                      students = []
+a = Course("OOP")            shared!                           self.students = list(students)
+b = Course("DSA")
+a.students.append("An")                          a = Course("OOP")
+print(b.students) # ['An']                       b = Course("DSA")
+                                                 a.students.append("An")
+                                                 print(b.students) # []
+
+                            Faculty of Information Technology                                     13
+Instance Attributes vs Class Attributes
+
+· Instance attribute: set on              class Student:                     # class attribute
+  self, each object has its own                 school = "HCMUS"             # class attribute
+  copy                                          count = 0
+
+· Class attribute: defined in the         def __init__(self, sid: str, name: str) -> None:
+  class body, shared by all
+  objects                                 self.sid = sid                     # instance attributes
+
+· Typical uses of class attributes        self.name = name
+
+      ­ constants: MAX_CREDITS = 24       Student.count += 1
+      ­ data about the class as a whole,
+                                          a = Student("23120001", "An")
+         e.g., an object counter
+                                          b = Student("23120002", "Binh")
+· Update a class attribute
+  through the class name                  print(a.school, b.school) # HCMUS HCMUS
+
+                                          print(Student.count)               #2
+
+                                          Faculty of Information Technology                         14
+How Attribute Lookup Works
+
+· obj.attr searches                         a = Student("23120001", "An")
+                                            b = Student("23120002", "Binh")
+      ­ 1. the object's own namespace
+         obj.__dict__                       print(a.__dict__)
+                                            # {'sid': '23120001', 'name': 'An'}
+      ­ 2. then its class (and base
+         classes)                           a.school = "VNU"                   # new instance attribute
+                                            print(a.school)                    # VNU
+· Assigning through an object               print(b.school)                    # HCMUS
+  always creates/updates an                 print(Student.school)              # HCMUS
+  instance attribute
+                                            a.count += 1                       # bug: shadows it
+      ­ it can shadow a class attribute by
+         accident                           print(Student.count) # still 2
+
+                                            Faculty of Information Technology                            15
+Pitfall: Mutable Class Attributes
+
+self.members.append(...) does not assign, so it mutates the shared class list
+
+Wrong                                   Right
+
+class Team:         # shared!              class Team:
+      members = []                               def __init__(self):
+                                                        self.members = [] # own list
+       def add(self, name):
+             self.members.append(name)           def add(self, name):
+                                                        self.members.append(name)
+t1, t2 = Team(), Team()
+t1.add("An")                               t1, t2 = Team(), Team()
+print(t2.members) # ['An']                 t1.add("An")
+                                           print(t2.members) # []
+
+                                        Faculty of Information Technology             16
+Three Kinds of Methods
+
+                 Instance method         Class method                 Static method
+                 (none)
+Decorator        self ­ the object       @classmethod                 @staticmethod
+First parameter  object and class data
+Can access       behavior of one object  cls ­ the class              (none)
+Typical use      f.value()
+Call                                     class data only              only its arguments
+                                                                      helpers related to the class
+                                         alternative constructors,    Fraction.is_valid(1, 0)
+                                         counters
+
+                                         Fraction.from_string("1/2")
+
+                 Faculty of Information Technology                                                  17
+Alternative Constructors with @classmethod
+
+· A class method receives the     class Fraction:
+  class as cls                          def __init__(self, num: int = 0, den: int = 1) -> None:
+                                              self.num, self.den = num, den
+· Common use: build an object
+  from a different kind of input        @classmethod
+                                        def from_string(cls, text: str) -> "Fraction":
+· Naming convention: from_...
+                                              num, den = text.split("/")
+· Calls cls(...) ­ so it also                 return cls(int(num), int(den))
+  works for subclasses
+                                        @classmethod
+                                        def from_int(cls, n: int) -> "Fraction":
+
+                                              return cls(n, 1)
+
+                                  f = Fraction.from_string("3/4")
+                                  g = Fraction.from_int(5)
+
+                                  Faculty of Information Technology                              18
+Helper Functions with @staticmethod
+
+· A static method receives no       class Fraction:
+  self or cls                             def __init__(self, num: int = 0, den: int = 1) -> None:
+                                                if not Fraction.is_valid(num, den):
+· It is a plain function placed in                     raise ValueError("invalid fraction")
+  the class namespace because                   self.num, self.den = num, den
+  it belongs to the concept
+                                          @staticmethod
+· If it does not need the class at        def is_valid(num: int, den: int) -> bool:
+  all, a module-level function is
+  often simpler                                 return den != 0
+
+                                    print(Fraction.is_valid(1, 0)) # False
+
+                                    Faculty of Information Technology                              19
+Copying Objects
+
+· Assignment never copies: b = a only adds a name
+· Module copy provides two kinds of copy
+
+      · Shallow copy copy.copy(x): new outer object, but its attributes still refer to the same
+         inner objects
+
+      · Deep copy copy.deepcopy(x): copies the object and, recursively, everything it refers
+         to
+
+· Built-in shortcuts for shallow copies: list(x), x[:], dict(x), x.copy()
+· Copying matters only for mutable inner objects
+
+Faculty of Information Technology                                                                20
+Shallow Copy vs Deep Copy
+
+import copy                                              p      points list
+
+class Polygon:                                     s (shallow)
+      def __init__(self, points):
+             self.points = points # [[x, y], ...]  s is a new Polygon, but s.points is the same list as
+                                                   p.points
+p = Polygon([[0, 0], [1, 0], [0, 1]])
+s = copy.copy(p)                                   d (deep)     copy of points
+d = copy.deepcopy(p)
+
+p.points[0][0] = 9
+print(s.points[0]) # [9, 0] shared
+print(d.points[0]) # [0, 0] independent
+
+                                                   d has its own list and its own inner lists
+
+Faculty of Information Technology                                                                        21
+Defensive Copies in __init__
+
+· If __init__ stores a mutable   Point = tuple[int, int]
+  argument directly, the caller
+  can still change the object's  class Polygon:
+  state                                def __init__(self, points: list[Point]) -> None:
+                                              self._points = list(points) # copy
+· Store a copy instead, so the
+  object owns its data                 def points(self) -> list[Point]:
+                                              return list(self._points) # copy
+· Same idea when returning
+  internal data from a method    pts = [(0, 0), (1, 0), (0, 1)]
+
+                                 poly = Polygon(pts)
+
+                                 pts.clear()                        # poly unaffected
+
+                                 print(len(poly.points())) # 3
+
+                                 Faculty of Information Technology                       22
+End of Life: Reference Counting
+
+· There is no explicit delete of        import sys
+  objects in Python
+                                        a = [1, 2, 3]
+· CPython counts the references         b=a
+  to each object                        print(sys.getrefcount(a)) # e.g. 3
+
+      ­ when the count drops to 0, the  del a       # removes the name a
+         object is freed immediately    print(b)    # [1, 2, 3] ­ object alive
+
+· del name removes a name,              b = None    # last reference gone
+  not the object                                    #  list is freed
+
+· A garbage collector (module
+  gc) also frees groups of objects
+  that refer to each other
+  (reference cycles)
+
+                                        Faculty of Information Technology       23
+__del__ Is Not a Reliable Destructor
+
+· __del__ (finalizer) is called when the  class TempFile:
+   object is about to be destroyed              def __init__(self, path: str) -> None:
+                                                       self.f = open(path, "w")
+· But you cannot predict when ­ or
+   even whether ­ it runs                 def close(self) -> None:
+                                                self.f.close()
+· Do not use __del__ to release
+   resources (files, sockets, locks)      def __del__(self) -> None: # avoid!
+                                                print("finalizer called")
+· Instead: close() + context manager
+   __enter__/__exit__ (Lecture 10)        # context manager protocol (Lecture 10)
+                                          def __enter__(self) -> "TempFile":
+· with  __exit__  close(), even
+   on exceptions                                return self
+
+                                          def __exit__(self, *exc: object) -> None:
+
+                                          self.close()                       # always called
+
+                                          with TempFile("log.txt") as t:
+                                                t.f.write("hello")
+
+                                          print(t.f.closed) # True: closed by __exit__
+
+                                          Faculty of Information Technology                   24
+Composition vs Aggregation: Who Owns It?
+
+            Composition (filled diamond)                      Aggregation (hollow diamond)
+
+                             Polygon                                         Department
+
+                                        1                                                  *
+
+                                       3..*                                               *
+
+                               Point                                            Teacher
+
+· The whole creates or copies its parts            · The whole receives existing objects
+· Only the whole holds references to them          · Other names may also refer to them
+· Whole freed  parts' ref count drops to 0  parts  · Whole freed  parts still referenced  parts live on
+freed too
+
+Python frees an object when no references remain  owning a part = being the only holder of its references
+
+Faculty of Information Technology                                                                          25
+Composition: The Whole Owns Its Parts
+
+· Polygon copies the Points it           import weakref
+  receives (defensive copy)
+                                         class Point:
+· It never hands out a Point ­                 def __init__(self, x: int, y: int) -> None:
+  only values                                         self.x, self.y = x, y
+
+· So the Polygon holds the               class Polygon:
+  only references to its parts                 def __init__(self, pts: list[Point]) -> None:
+                                                      self._pts = [Point(p.x, p.y) for p in pts]
+· del poly  the parts are
+  freed as well                          def vertex(self, i: int) -> tuple[int, int]:
+                                               return (self._pts[i].x, self._pts[i].y)
+      ­ a weakref observes an object
+         without keeping it alive (demo  a = Point(0, 0)
+         only)
+                                         poly = Polygon([a, Point(3, 0), Point(0, 4)])
+
+                                         a.x = 9                            # poly unaffected
+
+                                         print(poly.vertex(0))              # (0, 0)
+
+                                         part = weakref.ref(poly._pts[0])
+
+                                         del poly                           # last ref to the parts
+
+                                         print(part())                      # None: freed too
+
+                                         Faculty of Information Technology                           26
+Aggregation: The Parts Live On
+
+· Department stores the same       class Teacher:
+  Teacher objects it receives ­          def __init__(self, name: str) -> None:
+  no copy                                       self.name = name
+
+· A Teacher can belong to          class Department:
+  several departments                    def __init__(self, name: str) -> None:
+                                                self.name = name
+· del se removes one                            self.teachers: list[Teacher] = []
+  reference; the Teacher is still
+  referenced by hoang and ai       def add(self, t: Teacher) -> None:
+                                         self.teachers.append(t) # no copy
+·  the part outlives the whole
+                                   hoang = Teacher("Hoang")
+
+                                   se = Department("Software Engineering")
+
+                                   ai = Department("Artificial Intelligence")
+
+                                   se.add(hoang)
+
+                                   ai.add(hoang)                      # shared part
+
+                                   del se                             # department closes
+
+                                   print(hoang.name)                  # Hoang
+
+                                   print(ai.teachers[0] is hoang) # True
+
+                                   Faculty of Information Technology                       27
+Summary
+
+· Variables are names bound to objects; assignment never copies
+· Mutable objects shared by several names change "everywhere"
+· Fraction(1, 2)  __new__ allocates, __init__ initializes
+
+      · validate arguments and create all attributes in __init__
+      · never use a mutable default argument
+
+· Class attributes are shared; instance attributes belong to one object
+· @classmethod for alternative constructors, @staticmethod for helpers
+· copy.copy vs copy.deepcopy; make defensive copies of mutable inputs
+· Objects are freed by reference counting + GC; release resources with with, not __del__
+· Composition = the whole creates/copies its parts and keeps the only references;
+
+  aggregation = parts are shared and live on
+
+         Faculty of Information Technology                                                28
+Exercise 1: A Valid Fraction
+
+Write an always-valid, normalized Fraction class               Expected usage
+
+1. fraction.py: Fraction(num: int = 0, den: int =              print(Fraction(2, -4))
+     1)                                                        print(Fraction.from_string(" 6/8 "))
+                                                               print(Fraction.from_float(0.75))
+     ­ non-int  TypeError; den == 0  ValueError                print(Fraction.from_float(0.1).den)
+     ­ lowest terms, den > 0 (math.gcd): (2, -4)  -1/2, (0, -  for bad in ["1/0", "a/b", "1/2/3"]:
+
+         5)  0/1                                                     try:
+                                                                            Fraction.from_string(bad)
+2. Class method from_string(text: str)
+                                                                     except ValueError as e:
+     ­ "a/b" or "a", spaces around allowed; else ValueError                 print("ValueError:", e)
+
+3. Class method from_float(x: float)                           -1/2
+                                                               3/4
+     ­ via x.as_integer_ratio(); inf / nan  ValueError         3/4
+                                                               36028797018963968
+4. Both return cls(...); __str__ returns "num/den"             ValueError: den must be != 0
+                                                               ValueError: invalid fraction: 'a/b'
+                                                               ValueError: invalid fraction: '1/2/3'
+
+Faculty of Information Technology                                                                      29
+Exercise 2: Counting Objects
+
+Count how many valid Fraction objects were               Expected usage
+created ­ and explain a classic bug
+                                                            a = Fraction(1, 2)
+1. Add class attribute created: int = 0 to Fraction         b = Fraction.from_string("3/4")
+     (Exercise 1)                                           try:
+
+2. Increase it in __init__ after validation                        Fraction(1, 0)
+     ­ a rejected Fraction(1, 0) is not counted             except ValueError:
+     ­ an object made by from_string is counted once
+                                                                   pass
+3. Write class BrokenFraction that uses self.created        print(Fraction.created, a.created,
+     += 1 instead
+                                                                      "created" in a.__dict__)
+4. In the module docstring explain in 2­3 sentences why     x, y = BrokenFraction(), BrokenFraction()
+     BrokenFraction.created stays 0                         print(BrokenFraction.created, x.created, y.created)
+     ­ use x.__dict__ as evidence                           print(x.__dict__)
+     ­ say how to write the increment correctly
+                                                            2 2 False
+                                                            011
+                                                            {'num': 0, 'den': 1, 'created': 1}
+
+Faculty of Information Technology                                                                                30
+Exercise 3: Matrix: Shallow vs Deep Copy
+
+Write class Matrix and show what copy.copy and              Expected usage
+copy.deepcopy really copy
+                                                            data: list[list[float]] = [[1, 2], [3, 4]]
+1. File matrix.py, class Matrix, __init__(self, rows:
+     list[list[float]])                                     m = Matrix(data)
+     ­ empty or non-rectangular  ValueError
+     ­ store a defensive copy of every row in self._rows    data[0][0] = 7        # m is not affected
+
+2. shape() -> tuple[int, int], get(i, j) ->                 s = copy.copy(m)
+     float, set(i, j, value) -> None
+     ­ index out of range  IndexError                       d = copy.deepcopy(m)
+
+3. __str__: one line per row, values separated by one       s.set(0, 0, 9)
+     space
+                                                            print(m.get(0, 0), s.get(0, 0), d.get(0, 0))
+4. Next to each print of the usage code, add a comment
+     explaining the result: why does copy.copy share _rows  print(s._rows is m._rows, d._rows is m._rows)
+     while copy.deepcopy does not?
+                                                            print(m)
+
+                                                            991
+                                                            True False
+                                                            92
+                                                            34
+
+Faculty of Information Technology                                                                          31
+Exercise 4: Fix the Shopping Cart
+
+Find, explain and fix the mutable-default-argument          Expected usage
+bug in this class
+                                                               x, y = BuggyCart("An"), BuggyCart("Binh")
+1. Given (keep it as class BuggyCart):                         x.add("pen")
+     ­ __init__(self, owner: str, items: list[str] =           print("buggy:", x.items, y.items)
+         [])                                                   a, b = Cart("An"), Cart("Binh")
+     ­ stores self.items = items                               a.add("pen")
+                                                               print("fixed:", a.items, b.items)
+2. Show the bug: adding to one cart changes another cart       mine = ["book"]
+3. Write the fixed class Cart                                  c = Cart("Chi", mine)
+                                                               c.add("ink")
+     ­ default None  a new empty list for every cart           print(mine, c.items)
+     ­ a list passed in is copied (the caller's list never
+                                                               buggy: ['pen'] ['pen']
+         changes)                                              fixed: ['pen'] []
+4. add(item: str) -> None; empty item                          ['book'] ['book', 'ink']
+
+     ValueError
+5. Docstring: explain when the default [] is created
+
+Faculty of Information Technology                                                                         32
+Exercise 5: Predict the Output
+
+Predict what each snippet prints ­ names, sharing            Snippets
+and (im)mutability
+                                                                # (a)
+1. Before running anything, write the output of (a)­(f) in      a = (1, [2]); b = a
+     predict.md                                                 b[1].append(3); print(a)
+                                                                # (b)
+2. Add one sentence per snippet                                 x = [1, 2]; y = x; y = y + [3]; print(x, y)
+     ­ which object is shared by two names?                     # (c)
+     ­ which name is rebound to a new object?                   x = [1, 2]; y = x; y += [3]; print(x, y)
+                                                                # (d)
+3. Then run the code and correct your answers ­ mark the        s = "hi"; t = s; t += "!"; print(s, t)
+     ones you got wrong                                         # (e)
+                                                                t2 = (1, [2])
+4. (e) is a famous puzzle: explain why the list changes         try:
+     and an error is raised
+                                                                       t2[1] += [3]
+5. (f): write a fixed version that creates independent rows     except TypeError:
+
+                                                                       print("TypeError", t2)
+                                                                # (f)
+                                                                grid = [[0] * 2] * 2; grid[0][0] = 1; print(grid)
+
+Faculty of Information Technology                                                                                  33
+Exercise 6: Order: Composition and Aggregation
+
+Model an order that owns its lines but only refers to its        Expected usage
+customer
+                                                                 an = Customer("An")
+1. Customer(name: str) ­ knows nothing about orders
+2. OrderLine(product: str, qty: int, unit_price:                 o1, o2 = Order("O1", an), Order("O2", an)
+
+     int)                                                        o1.add_line("pen", 2, 5_000)
+
+     ­ qty <= 0 or unit_price < 0  ValueError; subtotal()        o1.add_line("book", 1, 40_000)
+         -> int
+                                                                 print(o1.lines())
+3. Order(order_id: str, customer: Customer)
+                                                                 print(o1.total(), o2.customer is o1.customer)
+     ­ keeps the same customer object (aggregation)
+     ­ add_line(product, qty, unit_price) creates the            line = weakref.ref(o1._lines[0])
+
+         OrderLine itself and stores it in _lines (composition)  del o1                  # lines die, An lives
+     ­ lines() -> list[tuple[str, int, int]] (product, qty,
+                                                                 print(line(), an.name)
+         subtotal) ­ never returns OrderLine objects
+     ­ total() -> int                                            [('pen', 2, 10000), ('book', 1, 40000)]
+                                                                 50000 True
+4. Show with weakref and del who survives                        None An
+
+Faculty of Information Technology                                                                               34
+

@@ -1,0 +1,241 @@
+Object-Oriented
+Programming
+
+Course Introduction
+
+Tran Duy Hoang
+Teaching Staff
+
+· Instructor
+
+      · Tran Duy Hoang, PhD
+
+           · Email: tdhoang@fit.hcmus.edu.vn
+
+· Teaching assistant
+
+      · Pham Nguyen Son Tung, MSc
+
+           · Email: pnstung@fit.hcmus.edu.vn
+
+Faculty of Information Technology             2
+Course Description
+
+· This course provides students with
+
+      · Object-oriented concepts and thinking
+      · Problem analysis, design and solving with classes and objects
+      · Python (3.12+): its object model, standard library and tools
+
+· After the course, students can
+
+      · Describe key object-oriented concepts
+      · Design and implement object-oriented programs in Python
+      · Work in a team to build a small but complete software project
+
+Faculty of Information Technology                                      3
+Course Learning Outcomes
+
+CLO   Upon completion, students are able to
+CLO1
+CLO2  Explain OOP concepts (abstraction, encapsulation, inheritance, polymorphism) and compare OOP with
+CLO3  procedural programming
+CLO4
+CLO5  Model classes and their relationships with UML class diagrams
+CLO6
+      Implement classes in Python with a sound object model: initialization, class/instance attributes,
+      properties, special methods
+
+      Apply inheritance, polymorphism, abstract base classes and protocols to build extensible programs
+
+      Write correct and robust code with the standard library, exception handling, context managers and unit
+      tests
+
+      Apply coding conventions and basic design patterns in a team project
+
+      Faculty of Information Technology                                                                       4
+Topics Covered
+
+#   Lecture                           Key content
+                                      outcomes, schedule, grading, project
+00  Course Introduction               PEP 8, functions & arguments, type hints, modules & packages
+                                      objects & classes, attributes & methods, self, black-box principle
+01  Python for OOP                    class notation, association, multiplicity, dependency, has-a
+                                      references, __init__, classmethod, copying, GC, composition vs aggregation
+02  Introduction to OOP               _ and __ conventions, @property, invariants, dataclass
+                                      __repr__, __eq__, __hash__, operators, iterators, generators
+03  UML & Class Relationships         overriding, super(), IS-A vs HAS-A, UML generalization
+                                      duck typing, abc, Protocol, UML realization & «interface»
+04  Object Life Cycle & Object Model  MRO (C3), cooperative super(), diamond problem
+                                      try/except/else/finally, custom exceptions, EAFP, with
+05  Encapsulation & Properties        pytest, fixtures, test doubles, SOLID principles
+                                      Singleton, Factory, Composite, Adapter, Strategy, Observer
+06  Special Methods & Iteration       course summary, final exam preparation
+
+07  Inheritance
+
+08  Polymorphism
+
+09  Multiple Inheritance & Mixins
+
+10  Exception Handling
+
+11  Unit Testing & SOLID
+
+12  Design Patterns
+
+13  Review
+
+                                      Faculty of Information Technology                                           5
+Tentative Schedule
+
+Week  Lecture                                    Lab / Project
+1     00 Course Introduction, 01 Python for OOP  Environment setup (Python, VS Code, Ruff), PEP 8
+2     02 Introduction to OOP                     First classes: Fraction, Student
+3     03 UML & Class Relationships               Class diagrams  Python skeletons
+4     04 Object Life Cycle & Object Model        Alternative constructors, class attributes, copying
+5     05 Encapsulation & Properties              Properties, invariants, dataclasses
+6     06 Special Methods & Iteration             Fraction operators, iterable containers · Project: team registration
+7     Mid-term exam (lectures 01­06)             Project M1: proposal + class diagram
+8     07 Inheritance                             Class hierarchies
+9     08 Polymorphism                            ABCs, protocols, polymorphic collections
+10    09 Multiple Inheritance & Mixins           Mixins · Project M2
+11    10 Exception Handling                      Input validation, context managers
+12    11 Unit Testing & SOLID                    Writing tests with pytest
+13    12 Design Patterns                         Patterns in practice · Project M3
+14    Project presentations                      Project M4: demo + report
+15    13 Review                                  Final exam preparation
+
+                                                 Faculty of Information Technology                                     6
+Textbooks & References
+
+ · Required
+
+       · Phng pháp lp trình hng i tng, Trn an Th, inh Bá Tin, Nguyn Tn Trn Minh Khang,
+          NXB Khoa hc và K thut, 2020
+
+       · Python 3 Object-Oriented Programming, Steven F. Lott, Dusty Phillips, 4th edition, Packt, 2021
+
+ · Optional
+
+       · Design Patterns: Elements of Reusable Object-Oriented Software, E. Gamma, R. Helm, R. Johnson,
+          J. Vlissides, Addison-Wesley, 1995
+
+       · Fluent Python, Luciano Ramalho, 2nd edition, O'Reilly, 2022
+       · Effective Python: 90 Specific Ways to Write Better Python, Brett Slatkin, 2nd edition, Addison-Wesley,
+
+          2019
+
+ · Online reference: docs.python.org
+
+Faculty of Information Technology                                                                                7
+Programming Environment
+
+· Language: Python 3.12 or later
+
+      · Check style with Ruff (ruff check) and types with mypy before submitting
+
+· Editors & IDEs (choose one)
+
+      · VS Code + Python extension, PyCharm; Jupyter only for quick experiments
+
+· Useful tools
+
+      · Debugger; pytest for unit tests
+      · draw.io or PlantUML for UML diagrams; Git for version control
+
+· All code must follow PEP 8 and the course coding convention (Lecture 01)
+
+Faculty of Information Technology                                                 8
+Course Requirements
+
+· Moodle is used for materials, submissions and announcements
+· Questions useful to everyone should be posted on the Moodle forum
+· Students are encouraged to ask questions in class, on the forum, by email or in
+
+   person
+· Submit source code only (.py files, pyproject.toml / requirements.txt); no virtual
+
+   environments or __pycache__
+· Late submissions will not be accepted
+
+Faculty of Information Technology                                                     9
+Grading
+
+· Grade distribution and the outcomes each component assesses
+
+Component       Weight  CLOs assessed
+Lab exercises   20%     CLO3, CLO4, CLO5
+Mid-term exam   10%     CLO1 ­ CLO3, CLO5
+Project (team)  20%     CLO2 ­ CLO6
+Final exam      50%     CLO1 ­ CLO5
+Total           100%
+
+Theory = mid-term exam + project + final exam = 70%; Lab = 30%. Mid-term covers lectures 01­06
+
+                Faculty of Information Technology                                               10
+Course Project
+
+ · Teams of 2­3 students build a Python application (console or simple GUI, e.g., Tkinter or
+   pygame)
+
+       · Choose a topic from the suggested list or propose your own (e.g., library, hotel booking, cinema, file
+          system, board game)
+
+ · Technical requirements
+
+       · At least 8 classes, documented by a UML class diagram
+       · Inheritance hierarchy with polymorphism (abstract base classes / protocols)
+       · At least 2 design patterns; exception handling and context managers
+       · Type hints checked by mypy; code follows PEP 8 (Ruff)
+       · Git repository with commits from every member; unit tests with pytest
+
+Faculty of Information Technology                                                                                11
+Project Milestones
+
+· Weights are percentages of the project grade
+
+Milestone  Week  Deliverables                                                              Weight
+M1         7     Proposal, feature list, draft UML class diagram                           20%
+M2         10    Core classes, first unit tests, updated class diagram                     20%
+M3         13    All features, design patterns, exception handling, unit tests             20%
+M4         14    Demo, final report, individual Q&A                                        40%
+
+Individual grades may differ from the team grade based on contribution (Git history, Q&A)
+
+                    Faculty of Information Technology                                              12
+Academic Integrity
+
+· Students must not copy
+
+      · from classmates or friends, even with their permission
+      · from the Internet or AI tools without proper citation
+
+· Students must not let others copy their work
+· Any other form of cheating or plagiarism is prohibited
+· Violations lead to serious consequences
+
+      · 1st violation: zero for the work involved
+      · 2nd violation: fail the course and be reported to the Faculty
+
+Faculty of Information Technology                                      13
+Use of AI Tools
+
+· Allowed
+
+      · Explaining concepts, getting debugging hints, reviewing your own code, suggesting test cases
+
+· Required
+
+      · Declare AI use in every submission (tool and purpose)
+      · You must understand and be able to explain every line you submit; oral checks may be held
+
+· Not allowed
+
+      · Submitting AI-generated solutions as your own work
+      · Using AI tools during exams
+
+· Violations are handled under the academic integrity rules
+
+Faculty of Information Technology                                                                     14
+

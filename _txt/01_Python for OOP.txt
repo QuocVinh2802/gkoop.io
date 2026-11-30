@@ -1,0 +1,638 @@
+Object-Oriented
+Programming
+
+Python for OOP
+
+Tran Duy Hoang
+Topics Covered
+
+· Course coding convention: PEP 8, docstrings, Ruff
+· Functions: positional, keyword and default arguments
+· *args, **kwargs, keyword-only parameters, multiple return values
+· Functions are objects: passing functions, lambda, sorted(key=...)
+· Type hints and checking them with mypy
+· Modules, packages, imports and if __name__ == "__main__":
+· Project layout for course projects
+
+Faculty of Information Technology                                    2
+Why a Coding Convention?
+
+· Code is read far more often than it is written
+· A convention is a shared set of rules for naming, layout and comments
+
+      · easier to read, review and maintain
+      · fewer arguments about style in a team
+
+· Python's official style guide: PEP 8
+· In this course
+
+      · follow PEP 8 for all labs and projects
+      · write docstrings for public modules, classes and functions
+      · check your code with Ruff (linter + formatter) and mypy (type checker)
+
+Faculty of Information Technology                                               3
+PEP 8 Naming Conventions
+
+Names should be descriptive: student_count instead of n, x, tmp
+
+Kind                        Convention                         Examples
+Variable, function, method  snake_case, functions are verbs    total_score, compute_gpa()
+Class                       PascalCase (CapWords), nouns       Student, BankAccount
+Constant (module level)     UPPER_CASE                         MAX_CREDITS, PI
+Module (file)               short snake_case                   fraction.py, bank_account.py
+Package (folder)            short lowercase, no underscores    library, shapes
+Internal (non-public) name  leading underscore                 _balance, _helper()
+
+                            Faculty of Information Technology                                4
+Naming: Should and Should Not
+
+Good names make comments almost unnecessary
+
+Should not                  Should
+
+   def CalcAvg(L):             MAX_STUDENTS = 50
+         S=0
+         for x in L:           def average(scores: list[float]) -> float:
+                S += x                total = 0.0
+         return S / len(L)            for score in scores:
+                                            total += score
+   class student_record:              return total / len(scores)
+         pass
+                               class StudentRecord:
+   maxStudents = 50                   pass
+
+                            Faculty of Information Technology              5
+Layout Rules
+
+· Indent with 4 spaces (never     import math
+  tabs)                           RATE = 0.05
+
+· Keep lines short:  88           def interest(balance: float, years: int) -> float:
+  characters (Ruff default)             return balance * (1 + RATE) ** years - balance
+
+· Spaces around operators and     def circle_area(radius: float) -> float:
+  after commas                          return math.pi * radius * radius
+
+· 2 blank lines between top-      x = interest(1000, 2)              # good
+  level definitions, 1 between    y=interest(1000,2);z=x+y           # bad
+  methods
+
+· One statement per line
+
+· Imports at the top of the file
+
+                                  Faculty of Information Technology                     6
+Docstrings
+
+· A docstring is a string literal   def gcd(a: int, b: int) -> int:
+  right after def, class or at the        """Return the greatest common divisor.
+  top of a module
+                                          Args:
+· Describes what the function                    a: First integer.
+  does, not how                                  b: Second integer.
+
+· Course style: one summary               Returns:
+  line, then Args, Returns,                      The largest d > 0 dividing both a and b,
+  Raises (Google style)                          or 0 if a == b == 0.
+
+· Read it with help(gcd) or in            """
+  your editor                             a, b = abs(a), abs(b)
+                                          while b:
+· Use # comments to explain
+  why                                            a, b = b, a % b
+                                          return a
+
+                                    Faculty of Information Technology                      7
+Ruff: Linter and Formatter
+
+· Ruff checks style and     # grades.py
+  common bugs, and can      import os
+  reformat code             def avg(l):
+
+· ruff check . ­ report           return sum(l)/len(l)
+  problems
+                            $ ruff check --select E,F --output-format concise grades.py
+· ruff check --fix . ­      grades.py:2:8: F401 [*] `os` imported but unused
+  auto-fix                  grades.py:3:9: E741 Ambiguous variable name: `l`
+                            Found 2 errors.
+· ruff format . ­ reformat  [*] 1 fixable with the `--fix` option.
+  code
+
+· Run it before every
+  submission
+
+                            Faculty of Information Technology                            8
+Positional and Keyword Arguments
+
+· Positional arguments are                    def describe(name: str, age: int, major: str) -> str:
+  matched by order                                  return f"{name} ({age}) - {major}"
+
+· Keyword arguments are                       print(describe("An", 19, "CS"))
+  matched by name                             # An (19) - CS
+                                              print(describe(major="AI", name="Binh", age=20))
+      ­ order does not matter, call is self-  # Binh (20) - AI
+         documenting                          print(describe("Chi", major="IT", age=18))
+                                              # Chi (18) - IT
+· Positional arguments must
+  come before keyword ones                    describe(name="Dung", 19, "CS") # SyntaxError
+
+· Each parameter gets exactly                 describe("Dung", 19, age=20)       # TypeError
+  one value
+
+                                              Faculty of Information Technology                      9
+Default Argument Values
+
+· A parameter with a default       def make_email(name: str, domain: str = "hcmus.edu.vn",
+  value becomes optional                                    upper: bool = False) -> str:
+
+· Parameters with defaults come          email = f"{name}@{domain}"
+  after those without                    return email.upper() if upper else email
+
+· Combine with keywords to skip    print(make_email("an"))
+  some defaults                    # an@hcmus.edu.vn
+                                   print(make_email("an", "fit.hcmus.edu.vn"))
+· Never use a mutable default      # an@fit.hcmus.edu.vn
+  ([], {}) ­ use None (details in  print(make_email("an", upper=True))
+  Lecture 04)                      # AN@HCMUS.EDU.VN
+
+                                   Faculty of Information Technology                        10
+Variable Arguments: *args and **kwargs
+
+· *args collects extra positional   def total(*args: float) -> float:
+  arguments into a tuple                  return sum(args)
+
+· **kwargs collects extra           def show(**kwargs: str) -> None:
+  keyword arguments into a dict           for key, value in kwargs.items():
+                                                 print(key, "=", value)
+· The names args / kwargs are
+  conventions; the * / ** matter    print(total())                     #0
+
+· Useful for flexible APIs and for  print(total(1, 2, 3.5)) # 6.5
+  forwarding arguments
+                                    show(name="An", major="CS")
+
+                                    0
+                                    6.5
+                                    name = An
+                                    major = CS
+
+                                    Faculty of Information Technology        11
+Keyword-Only and Positional-Only Parameters
+
+· Parameters after * (or after            def sort_scores(scores: list[float], *,
+  *args) are keyword-only                                           reverse: bool = False) -> list[float]:
+
+      ­ forces readable calls:                  return sorted(scores, reverse=reverse)
+         sort_scores(s,
+         reverse=True)                    print(sort_scores([7, 9, 8], reverse=True)) # [9, 8, 7]
+
+· Parameters before / are                 sort_scores([7, 9, 8], True)                   # TypeError
+  positional-only
+                                          def power(base: float, exp: int, /) -> float:
+      ­ rarely needed; seen in built-ins        return base ** exp
+         such as len(obj, /)
+                                          print(power(2, 10)) # 1024
+                                          power(base=2, exp=10) # TypeError
+
+                                          Faculty of Information Technology                                 12
+All Parameter Kinds in One Signature
+
+def f(a, b, /, c, d=0, *args, e, f=1, **kwargs): ...
+
+    a, b         c, d=0                 *args                              e, f=1             **kwargs
+
+positional-only  positional or keyword  extra positional  tuple            keyword-only  extra keyword  dict
+
+· Order in a signature is fixed: positional-only / normal *args keyword-only **kwargs
+· In practice most functions only use normal parameters with a few defaults
+· Use * when a boolean or option argument would be unclear as a plain positional value
+
+                                        Faculty of Information Technology                                     13
+Unpacking Arguments in a Call
+
+· * in a call spreads a sequence    def describe(name: str, major: str,
+  into positional arguments                               school: str = "HCMUS") -> str:
+
+· ** in a call spreads a dict into        return f"{name} - {major} ({school})"
+  keyword arguments
+                                    row = ("An", "CS")
+· Mirror image of *args /           info = {"name": "Binh", "major": "AI", "school": "VNU"}
+  **kwargs in a definition
+                                    print(describe(*row)) # An - CS (HCMUS)
+                                    print(describe(**info)) # Binh - AI (VNU)
+
+                                    scores = [7, 9, 8]
+                                    print(*scores, sep=" | ") # 7 | 9 | 8
+
+                                    Faculty of Information Technology                        14
+Returning Multiple Values
+
+· Return several values          def min_max(scores: list[float]) -> tuple[float, float]:
+  separated by commas  a               return min(scores), max(scores)
+  tuple
+                                 low, high = min_max([7.5, 9.0, 6.0])
+· The caller unpacks the tuple
+  into names                     print(low, high)                   # 6.0 9.0
+
+· Use _ for values you do not    result = min_max([5, 8])
+  need
+                                 print(result)                      # (5, 8)
+· More than 3 values? Return an
+  object instead (dataclass,     q, r = divmod(17, 5)               # built-in example
+  Lecture 05)
+                                 print(q, r)                        #32
+
+                                 _, best = min_max([4, 10])
+
+                                 print(best)                        # 10
+
+                                 Faculty of Information Technology                         15
+Functions Are Objects
+
+· A def creates a function               def square(x: int) -> int:
+  object and binds it to a name                return x * x
+
+· Like any object, a function can        f = square                         # no call!
+  be                                     print(f(4))                        # 16
+                                         print(f is square)                 # True
+      ­ assigned to another name         print(f.__name__)                  # square
+      ­ stored in a list or dict
+      ­ passed as an argument, returned  def negate(x: int) -> int:
+                                               return -x
+         from a function
+                                         ops = {"sq": square, "neg": negate}
+· Without () you refer to the
+  function; with () you call it
+
+                                         print(ops["sq"](5))                # 25
+
+                                         print(ops["neg"](3))               # -3
+
+                                         Faculty of Information Technology              16
+Passing Functions as Arguments
+
+· A higher-order function takes    from collections.abc import Callable
+  or returns a function
+                                   def apply_all(func: Callable[[float], float],
+· The caller decides what to do;                          values: list[float]) -> list[float]:
+  the function decides when
+                                         return [func(v) for v in values]
+· Built-ins that take functions:
+  sorted, min, max, map, filter    def curve(score: float) -> float:
+                                         return min(10.0, score + 1)
+· This idea leads to the Strategy
+  pattern (Lecture 12)             print(apply_all(curve, [6, 9.5, 10]))
+                                   # [7, 10.0, 10.0]
+                                   print(apply_all(abs, [-1.5, 2]))
+                                   # [1.5, 2]
+
+                                   Faculty of Information Technology                            17
+Lambda Expressions
+
+· lambda params: expression      double = lambda x: x * 2           # avoid (E731)
+  creates a small anonymous
+  function                       def double(x: int) -> int: # prefer
+                                       return x * 2
+· Body is a single expression ­
+  no statements, no return       nums = [3, -1, 4, -5]
+                                 print(list(map(lambda x: x * 2, nums)))
+· Use it for short functions     # [6, -2, 8, -10]
+  passed as arguments            print(list(filter(lambda x: x > 0, nums)))
+                                 # [3, 4]
+· Do not assign a lambda to a    print(max(nums, key=lambda x: abs(x)))
+  name ­ use def (PEP 8, Ruff    # -5
+  rule E731)
+
+                                 Faculty of Information Technology                  18
+Sorting with key=
+
+· sorted(items, key=f) sorts      students = [("An", 8.5, 20), ("Binh", 9.0, 19),
+  by f(item) instead of the item                      ("Chi", 8.5, 18)]
+
+· key is called once per item     by_gpa = sorted(students, key=lambda s: s[1],
+                                                             reverse=True)
+· reverse=True for descending
+  order                           print([s[0] for s in by_gpa])
+                                  # GPA highlow, then age: tuple key
+· Return a tuple to sort by       by_gpa_age = sorted(students,
+  several criteria
+                                                                   key=lambda s: (-s[1], s[2]))
+· list.sort(key=...) sorts in     print([s[0] for s in by_gpa_age])
+  place                           print(sorted(["chi", "An", "binh"], key=str.lower))
+
+                                  ['Binh', 'An', 'Chi']
+                                  ['Binh', 'Chi', 'An']
+                                  ['An', 'binh', 'chi']
+
+                                  Faculty of Information Technology                              19
+Type Hints
+
+· Annotate parameters, return             def average(scores: list[float]) -> float:
+  values and variables with types               return sum(scores) / len(scores)
+
+· Python ignores them at                  name: str = "An"
+  runtime ­ no checks, no speed-          count: int = 0
+  up                                      grades: dict[str, float] = {"OOP": 9.0}
+
+· Why use them?                           def greet(name: str, times: int = 1) -> None:
+                                                print(("Hi " + name + "! ") * times)
+      ­ documentation that cannot go out
+         of date                          print(average([8, 9])) # 8.5
+
+      ­ better editor completion          greet("An", 2)                     # Hi An! Hi An!
+      ­ a type checker finds bugs before
+
+         running
+
+· Required in this course
+
+                                          Faculty of Information Technology                   20
+Common Type Hints
+
+Python 3.12+: use built-in generics list[int] and X | None
+
+Hint                   Meaning                              Example value
+int, float, str, bool  built-in scalar types                3, 2.5, "An", True
+list[int]              list whose items are int             [1, 2, 3]
+dict[str, float]       keys str, values float               {"OOP": 9.0}
+tuple[int, int]        tuple of exactly two int             (3, 4)
+int | None             an int or None                       None
+Callable[[int], str]   function taking int, returning str   str
+None (return)          function returns nothing             print
+"Fraction"             a class name (also user classes)     Fraction(1, 2)
+
+                       Faculty of Information Technology                        21
+Checking Types with mypy
+
+# stats.py                                    · mypy reads the hints and reports errors without running
+def average(scores: list[float]) -> float:    the code
+                                              · pip install mypy, then mypy .
+      return sum(scores) / len(scores)        · --strict requires hints everywhere
+
+def find(names: list[str], key: str) -> int:     $ mypy stats.py
+      if key in names:                           stats.py:9: error: Incompatible return value
+            return names.index(key)
+      return None                                   type (got "None", expected "int")
+                                                    [return-value]
+avg: int = average([8, 9])                       stats.py:12: error: Incompatible types in
+print(average("8, 9"))                              assignment (expression has type "float",
+                                                    variable has type "int") [assignment]
+                                                 stats.py:13: error: Argument 1 to "average"
+                                                    has incompatible type "str"; expected
+                                                    "list[float]" [arg-type]
+                                                 Found 3 errors in 1 file (checked 1 source file)
+
+Faculty of Information Technology             22
+Modules
+
+· A module is a .py file; its name  # fraction_utils.py
+  is the file name                  def gcd(a: int, b: int) -> int:
+
+· Group related functions,                while b:
+  classes and constants in one                   a, b = b, a % b
+  module
+                                          return abs(a)
+· import runs the module once
+  and caches it                     def lcm(a: int, b: int) -> int:
+                                          return abs(a * b) // gcd(a, b)
+· Access names with
+  module.name                       # main.py
+                                    import fraction_utils
+
+                                    print(fraction_utils.gcd(12, 18)) # 6
+
+                                    print(fraction_utils.lcm(4, 6))       # 12
+
+                                    Faculty of Information Technology           23
+Import Styles
+
+Order imports: standard library, third-party, your own modules (Ruff rule I sorts them)
+
+Form                           Use as         Advice
+import math                    math.sqrt(2)   Clear where names come from ­ default choice
+from math import sqrt, pi      sqrt(2)        OK for a few frequently used names
+import numpy as np             np.array(...)  Only for well-known aliases
+from library.book import Book  Book(...)      Typical for classes in a package
+from math import *             sqrt(2)        Avoid: hides origins, may shadow names
+
+                               Faculty of Information Technology                         24
+Packages
+
+library/                                      # main.py
+                                              from library.book import Book
+__init__.py                                   from library.member import Member
+                                              from library.services import loan
+book.py                # class Book
+                                              b = Book("Clean Code")
+member.py              # class Member         m = Member("An")
+                                              loan.lend(b, m)
+services/
+
+          __init__.py
+
+          loan.py      # lend(), give_back()
+
+main.py
+
+A package is a folder of modules with an      Dotted names follow the folder structure:
+__init__.py file.                             library.services.loan 
+Packages can contain sub-packages.            library/services/loan.py
+
+                                          Faculty of Information Technology              25
+if __name__ == "__main__":
+
+__name__ is "__main__" only when the file is run directly, not when imported
+
+Module with a script entry point              Run directly vs imported
+
+   # fraction_utils.py                           $ python fraction_utils.py
+   def gcd(a: int, b: int) -> int:               gcd(12, 18) = 6
+
+         while b:                                $ python
+                a, b = b, a % b                  >>> import fraction_utils
+                                                 >>> fraction_utils.__name__
+         return abs(a)                           'fraction_utils'
+                                                 >>> fraction_utils.gcd(4, 6)
+   def main() -> None:                           2
+         print("gcd(12, 18) =", gcd(12, 18))
+
+if __name__ == "__main__":
+      main()
+
+                            Faculty of Information Technology                  26
+Project Layout for Course Projects
+
+library_app/                                               # pyproject.toml
+                                                           [project]
+pyproject.toml             # name, deps, tool settings     name = "library-app"
+                                                           requires-python = ">=3.12"
+README.md                  # how to run, team members
+                                                           [tool.ruff]
+src/                                                       line-length = 88
+
+      library/                                             [tool.mypy]
+                                                           strict = true
+              __init__.py
+                                                        · One class (or a few related ones) per module
+              book.py                                   · main.py only wires objects together
+                                                        · Tests in tests/, run with pytest (Lecture 11)
+              member.py                                 · Use a virtual environment: python -m venv .venv
+
+              library.py
+
+      main.py              # entry point
+
+tests/
+
+      test_book.py
+
+      test_library.py
+
+                                          Faculty of Information Technology  27
+Summary
+
+· Follow PEP 8: snake_case functions/variables, PascalCase classes, UPPER_CASE
+  constants
+
+· Write docstrings; check style with ruff check and ruff format
+· Arguments: positional, keyword, defaults, *args, **kwargs, keyword-only after *
+· Return several values as a tuple and unpack them
+· Functions are objects: pass them around, use lambda and key= for short ones
+· Type hints document intent; mypy checks them before running
+· Modules = files, packages = folders with __init__.py
+· Guard script code with if __name__ == "__main__":
+
+         Faculty of Information Technology                                         28
+Exercise 1: Clean Up a Messy Script
+
+Make Exercises/01/messy_script.py follow the                 Commands that must pass
+course convention                                               ruff check messy_script.py
+                                                                ruff format messy_script.py
+1. Save the output first: python messy_script.py >              mypy --strict messy_script.py
+     before.txt                                                 python messy_script.py | diff before.txt -
+
+2. PEP 8 names: classes CapWords, functions/variables           All checks passed!
+     snake_case, constants UPPER_CASE; no one-letter or         1 file left unchanged
+     misleading names                                           Success: no issues found in 1 source file
+
+3. Module docstring + a docstring for every public class,
+     method and function
+
+4. Type hints on every parameter and return value
+5. Fix what Ruff finds, e.g. unused/star imports, == None,
+
+     bare except:, a mutable default argument, % formatting
+6. Keep ruff.toml (course rules) next to the script; do not
+
+     change the report
+
+Check: the 4 commands print the above; diff prints nothing (details: Exercises/01/README.md)
+
+Faculty of Information Technology                                                                           29
+Exercise 2: Statistics with *args
+
+In stats.py, write stats() returning lowest, highest Expected usage
+
+and average score                                    from stats import stats
+
+1. Signature: def stats(*scores: float) ->           low, high, avg = stats(8, 6.5, 9.5, 7)
+     tuple[float, float, float]                      print(low, high, avg)
+                                                     print(stats(*[5.5, 9]))
+2. Return (min, max, average); average rounded to 2  for bad in [(), (8, 11)]:
+     decimals with round()
+                                                            try:
+3. No score  ValueError("at least one score is                    stats(*bad)
+     required")
+                                                            except ValueError as err:
+4. A score outside 0..10  ValueError("invalid                     print("Error:", err)
+     score: <score>")
+                                                     6.5 9.5 7.75
+5. Works with a list by unpacking: stats(*my_list)   (5.5, 9, 7.25)
+                                                     Error: at least one score is required
+6. Module and function docstrings                    Error: invalid score: 11
+
+Check: ruff check and mypy --strict stats.py pass; TA also tests stats(10)  (10, 10, 10.0)
+
+                   Faculty of Information Technology                                         30
+Exercise 3: Sorting Books with key=
+
+In books.py, sort book tuples in three ways with           Expected usage
+sorted(key=...)
+                                                              BOOKS: list[Book] = [
+1. type Book = tuple[str, str, int, int] = (title,                   ("Dune", "Herbert", 1965, 12),
+     author, year, borrow_count); BOOKS: list[Book] holds            ("Emma", "Austen", 1815, 30),
+     the 4 books shown                                               ("Ivanhoe", "Scott", 1819, 12),
+                                                                     ("Beloved", "Morrison", 1987, 7),
+2. by_title(books): title A  Z
+3. newest_first(books): year, newest first                    ]
+4. most_borrowed(books): borrow count high  low, ties by      for f in (by_title, newest_first,
+
+     title A  Z (one key tuple, no reverse=)                                   most_borrowed):
+5. Each takes and returns list[Book], uses sorted +                  print(", ".join(titles(f(BOOKS))))
+                                                              print(BOOKS[0]) # unchanged
+     lambda and never changes its input
+6. titles(books) -> list[str] returns only the titles         Beloved, Dune, Emma, Ivanhoe
+                                                              Beloved, Dune, Ivanhoe, Emma
+                                                              Emma, Dune, Ivanhoe, Beloved
+                                                              ('Dune', 'Herbert', 1965, 12)
+
+Check: ruff check and mypy --strict books.py pass; TA tests with a different book list
+
+Faculty of Information Technology                                                                        31
+Exercise 4: A Flexible Report Builder
+
+In report.py, write make_report() and call it in three        Expected usage
+ways
+                                                                 print(make_report("Week 1", "OOP intro",
+1. def make_report(title: str, *lines: str, sep:                                               "Python for OOP"))
+     str = "-", width: int = 30) -> str
+                                                                 todo = ["Lab 1", "Quiz"]
+2. sep and width are keyword-only (they come after *lines)       print(make_report("TODO", *todo, sep="*",
+3. First line: f" {title} " centred in width, padded with
+                                                                                               width=16))
+     sep (str.center); then each line; last line sep * width     print(make_report("Empty", width=12))
+
+     ­ lines joined with "\n", no trailing newline               ----------- Week 1 -----------
+                                                                 OOP intro
+4. len(sep) != 1 or width < len(title) + 2                       Python for OOP
+     ValueError                                                  ------------------------------
+                                                                 ***** TODO *****
+5. Call it with positional lines, with an unpacked list +        Lab 1
+     keywords, and with no lines                                 Quiz
+                                                                 ****************
+                                                                 -- Empty ---
+                                                                 ------------
+
+Check: ruff check and mypy --strict report.py pass; make_report("T", "x", "*") prints * as a line
+
+Faculty of Information Technology                                                                                  32
+Exercise 5: Package library/
+
+Split the book functions into package library/               Expected usage
+
+1. Files: main.py, library/__init__.py, library/book.py,     books = [
+     library/search.py                                              make_book("Dune", "Herbert", 1965, 12),
+                                                                    make_book("Emma", "Jane Austen", 1815),
+2. book.py: type Book = tuple[str, str, int, int];                  make_book("Sanditon", "Jane Austen", 1817),
+     make_book(title, author, year, borrow_count=0) 
+     ValueError for empty title, year <= 0, count < 0;       ]
+     describe(book)  "Emma (Jane Austen, 1815)"              for book in by_author(books, "austen"):
+
+3. search.py: by_author(books, name) (case-insensitive part         print(describe(book))
+     of name); published_between(books, start, end)          print(len(published_between(books, 1800, 1900)))
+     (inclusive, oldest first)                               try:
+
+4. Absolute imports; __init__.py re-exports all names in            make_book("Ghost", "Nobody", -1)
+     __all__                                                 except ValueError as err:
+
+5. main.py: code in main(), run only under if __name__ ==           print("Error:", err)
+     "__main__":
+                                                             Emma (Jane Austen, 1815)
+                                                             Sanditon (Jane Austen, 1817)
+                                                             2
+                                                             Error: invalid year: -1
+
+Check: ruff check . and mypy --strict . pass; python -c "import main" prints nothing
+
+Faculty of Information Technology                                                                                33
+

@@ -1,0 +1,474 @@
+Object-Oriented
+Programming
+
+Special Methods and Iteration
+
+Tran Duy Hoang
+Topics Covered
+
+· The Python data model and special methods
+· Text: __repr__ and __str__
+· Equality and hashing: __eq__, __hash__
+· Ordering and arithmetic operators
+· Containers: __len__, __getitem__, __contains__, __bool__
+· Iteration: iterators and generators
+· The collections module and collections.abc
+
+Faculty of Information Technology                           2
+Special Methods: The Idea
+
+· Built-in types and your classes  print(len("abc"))                  #3
+  share the same syntax
+                                   print("abc".__len__())             #3
+· Operators and built-ins call
+  special methods ("dunders")      print(1 + 2)                       #3
+
+· You implement them ­ Python      print((1).__add__(2))              #3
+  calls them
+                                   print([1, 2] == [1, 2])            # True
+· Your objects then print,
+  compare, sort, add and loop      print([1, 2].__eq__([1, 2])) # True
+  like built-ins
+
+· Running example: Fraction
+
+                                   Faculty of Information Technology          3
+The Python Data Model
+
+The data model is the list of special methods Python looks for on your objects
+
+You write                  Python calls                                         Topic
+print(x), str(x), repr(x)  x.__str__(), x.__repr__()                            text
+a == b, hash(a)            a.__eq__(b), a.__hash__()                            equality
+a<b                        a.__lt__(b)                                          ordering
+a + b, a * b               a.__add__(b), a.__mul__(b)                           arithmetic
+bool(x), len(x)            x.__bool__(), x.__len__()                            truth, size
+x[i], v in x               x.__getitem__(i), x.__contains__(v)                  containers
+for v in x:                iter(x)  x.__iter__()                                iteration
+
+                           Faculty of Information Technology                                 4
+__repr__ vs __str__
+
+· __repr__: unambiguous, for     class Fraction:
+  developers; ideally valid            def __init__(self, num: int, den: int = 1) -> None:
+  Python                                      self.num, self.den = num, den
+
+· __str__: readable, for users         def __repr__(self) -> str:
+                                              return f"Fraction({self.num}, {self.den})"
+· print(), str(), f-strings use
+  __str__, falling back to             def __str__(self) -> str:
+  __repr__                                    return f"{self.num}/{self.den}"
+
+· Containers and the REPL show   f = Fraction(1, 2)                 # 1/2
+  items with repr                print(f)                           # Fraction(1, 2)
+                                 print(repr(f))                     # [Fraction(1, 2)]
+· Always write __repr__; add     print([f])                         # Fraction(1, 2) = 1/2
+  __str__ when a nicer form      print(f"{f!r} = {f}")
+  exists
+
+                                 Faculty of Information Technology                          5
+Equality: __eq__
+
+· Default == compares identity           class Fraction:
+  (like is)                                    ... # __init__, __repr__ as before
+
+· Define __eq__ to compare                     def __eq__(self, other: object) -> bool:
+  values                                              if not isinstance(other, Fraction):
+                                                            return NotImplemented
+· Parameter type object; for an                       return (self.num == other.num
+  unknown type return                                              and self.den == other.den)
+  NotImplemented
+                                         print(Fraction(1, 2) == Fraction(2, 4)) # True
+      ­ Python then tries the other
+         operand, finally falls back to  print(Fraction(1, 2) != Fraction(1, 3)) # True
+         identity  False
+                                         print(Fraction(1, 2) == "1/2")     # False
+· != uses __eq__ and negates
+  the result
+
+                                         Faculty of Information Technology                     6
+__eq__ and __hash__ Must Agree
+
+· set and dict find an object by  # Fraction with __eq__ from the previous slide
+  its hash, then confirm with ==
+                                  f = Fraction(1, 2)
+· Rule: a == b  hash(a) ==
+  hash(b)                         print(f.__hash__) # None
+
+· Defining __eq__ sets __hash__   s = {f}                            # TypeError: unhashable type
+  = None  objects become
+  unhashable
+
+· Hash only values that never
+  change ­ otherwise sets "lose"
+  the object
+
+                                  Faculty of Information Technology                                7
+Making Fraction Hashable
+
+· Hash a tuple of exactly the     class Fraction:
+  fields used by __eq__                 ... # __init__, __repr__, __eq__ as before
+
+· Treat the object as immutable         def __hash__(self) -> int:
+  (read-only properties or a                   return hash((self.num, self.den))
+  frozen dataclass ­ Lecture 05)
+                                  a, b = Fraction(1, 2), Fraction(2, 4)
+· Built-in mutable containers
+  (list, dict, set) are           print(hash(a) == hash(b))          # True
+  unhashable on purpose
+                                  print(len({a, b}))                 #1
+
+                                  names = {Fraction(1, 2): "half"}
+                                  print(names[Fraction(3, 6)]) # half
+
+                                  Faculty of Information Technology                 8
+Ordering: __lt__ and Friends
+
+· < <= > >= call __lt__ __le__  class Fraction:
+  __gt__ __ge__                       ... # __init__, __repr__, __eq__ as before
+
+· sorted(), min(), max() only         def __lt__(self, other: "Fraction") -> bool:
+  need <                                     return (self.num * other.den
+                                                          < other.num * self.den)
+· If the left operand has no
+  method, Python tries the      fs = [Fraction(2, 3), Fraction(1, 4), Fraction(1, 2)]
+  reflected one: a > b  b < a
+                                print(sorted(fs))
+· But <= is not derived from <
+  and ==                        # [Fraction(1, 4), Fraction(1, 2), Fraction(2, 3)]
+
+                                print(max(fs))                     # Fraction(2, 3)
+
+                                print(Fraction(1, 2) > Fraction(1, 3)) # True
+
+                                Fraction(1, 2) <= Fraction(1, 2)   # TypeError
+
+                                Faculty of Information Technology                      9
+Arithmetic Operators
+
+· a + b calls a.__add__(b), a  class Fraction:
+  * b calls a.__mul__(b), -a         ... # __init__, __repr__, __eq__ as before
+  calls a.__neg__()
+                                     def __add__(self, other: "Fraction") -> "Fraction":
+· Return a new object ­ never               n = self.num * other.den + other.num * self.den
+  modify self or other                      return Fraction(n, self.den * other.den)
+
+· Fraction.__init__                  def __mul__(self, other: "Fraction") -> "Fraction":
+  normalizes every result                   return Fraction(self.num * other.num,
+                                                                       self.den * other.den)
+· Normal precedence still
+  applies: a + b * a                 def __neg__(self) -> "Fraction":
+                                            return Fraction(-self.num, self.den)
+
+                               a, b = Fraction(1, 2), Fraction(1, 3)
+
+                               print(a + b)  # Fraction(5, 6)
+
+                               print(a * b)  # Fraction(1, 6)
+
+                               print(-a)     # Fraction(-1, 2)
+
+                               print(a + b * a) # Fraction(2, 3)
+
+                               Faculty of Information Technology                              11
+Operator Methods
+
+Without __iadd__, a += b simply becomes a = a + b ­ fine for immutable objects
+
+Operator        Method                     Reflected                In-place
+a+b             __add__                    __radd__                 __iadd__ (+=)
+a-b             __sub__                    __rsub__                 __isub__
+a*b             __mul__                    __rmul__                 __imul__
+a/b             __truediv__                __rtruediv__             __itruediv__
+a // b, a % b   __floordiv__, __mod__      __rfloordiv__, __rmod__  ...
+a ** b          __pow__                    __rpow__                 __ipow__
+-a, +a, abs(a)  __neg__, __pos__, __abs__  ­                        ­
+
+                  Faculty of Information Technology                                12
+How Python Evaluates a + b
+
+                NotImplemented                  NotImplemented
+                    or missing                      or missing
+
+a.__add__(b)                    b.__radd__(a)                                             TypeError
+
+       a value                         a value
+
+result                          result
+
+· 2 + Fraction(1, 2): int.__add__ returns NotImplemented
+   so Python calls Fraction(1, 2).__radd__(2)
+
+· The reflected method is tried only when the operands have different types
+· So: return NotImplemented for types you don't support ­ never raise TypeError yourself
+
+                                Faculty of Information Technology                                    13
+Mixed Types and __radd__
+
+· Support Fraction + int:                  class Fraction:
+  convert the int first                          ... # __init__, __repr__, __eq__ as before
+
+· Unknown type  return                     def __add__(self, other: object) -> "Fraction":
+  NotImplemented                                 if isinstance(other, int):
+                                                        other = Fraction(other)
+· __radd__ handles int +                         if not isinstance(other, Fraction):
+  Fraction                                              return NotImplemented
+                                                 n = self.num * other.den + other.num * self.den
+      ­ addition is commutative, so reuse        return Fraction(n, self.den * other.den)
+         __add__
+                                           def __radd__(self, other: object) -> "Fraction":
+· Bonus: sum() starts from 0, so
+  it now works too                         return self + other                # reuse __add__
+
+                                           h = Fraction(1, 2)                 # Fraction(3, 2)
+                                           print(h + 1)                       # Fraction(3, 2)
+                                           print(1 + h)                       # Fraction(3, 2)
+                                           print(sum([h, h, h]))              # TypeError
+                                           h + "x"
+
+                                           Faculty of Information Technology                      14
+Truth Value and Size: __bool__, __len__
+
+· if x: and bool(x) call             class Fraction:
+  __bool__                                 ... # __init__, __repr__ as before
+
+      ­ missing  Python uses len(x)        def __bool__(self) -> bool:
+         != 0                                     return self.num != 0
+
+      ­ both missing  the object is  class Playlist:
+         always true                       def __init__(self) -> None:
+                                                  self._songs: list[str] = []
+· len(x) calls __len__; it must
+  return an int >= 0                       def __len__(self) -> int:
+                                                  return len(self._songs)
+· Empty containers should be
+  false, like [] and ""              print(bool(Fraction(0, 5)))        # False
+                                     p = Playlist()                     # 0 False
+                                     print(len(p), bool(p))             # empty playlist
+                                     if not p:
+
+                                           print("empty playlist")
+
+                                     Faculty of Information Technology                    15
+A Container Class: Course
+
+class Course:                                        oop = Course("OOP")
+      def __init__(self, name: str) -> None:         for st in ["An", "Binh", "Chi", "An"]:
+             self.name = name
+             self._students: list[str] = []                oop.enroll(st)
+
+      def enroll(self, student: str) -> None:        print(len(oop))         #3
+             if student not in self._students:       print(oop[0], oop[-1])  # An Chi
+                    self._students.append(student)   print("Binh" in oop)    # True
+
+      def __len__(self) -> int:                      · Wraps a list but exposes only what makes
+             return len(self._students)              sense for a course
+                                                     · __len__  len(c)
+      def __getitem__(self, i: int) -> str:          · __getitem__  c[i]
+             return self._students[i]                · __contains__  x in c
+                                                     · The internal list stays hidden (Lecture 05)
+      def __contains__(self, student: str) -> bool:
+             return student in self._students
+
+Faculty of Information Technology                                                                   16
+The Iteration Protocol
+
+                                         next(it)                           next value   each call
+
+       iterable       iter(x)
+list, str, Course...
+                               iterator
+
+                                                                            raise StopIteration
+
+Step by step                             What for x in nums: print(x) does
+
+  nums = [10, 20]                        it = iter(nums)
+  it = iter(nums)
+  print(next(it))     # nums.__iter__()  while True:
+  print(next(it))     # 10
+  print(next(it))     # 20               try:
+                      # StopIteration
+                                                   x = next(it)
+
+                                         except StopIteration:
+
+                                                   break
+
+                                         print(x)                           # loop body
+
+                                         Faculty of Information Technology                          17
+Writing an Iterator Class
+
+· Iterable: __iter__() returns       class Countdown:
+  an iterator                              def __init__(self, start: int) -> None:
+                                                  self.current = start
+· Iterator: __next__() returns
+  the next value or raises                 def __iter__(self) -> "Countdown":
+  StopIteration                                   return self
+
+      ­ its __iter__() returns self        def __next__(self) -> int:
+                                                  if self.current <= 0:
+· An iterator is used up after one                      raise StopIteration
+  pass ­ see the empty second                     self.current -= 1
+  list                                            return self.current + 1
+
+                                     print(list(Countdown(3))) # [3, 2, 1]
+                                     c = Countdown(2)
+                                     print(list(c), list(c)) # [2, 1] []
+
+                                     Faculty of Information Technology              18
+Iterable vs Iterator
+
+A container should be iterable and hand out a fresh iterator for every loop
+
+Has           Iterable                        Iterator
+              __iter__()                      __next__(), and __iter__() returning
+Examples      list, str, dict, range, Course  self
+              many times                      iter([1, 2]), file objects, generators
+Loop over it  no
+Remembers a                                   once ­ then it is exhausted
+position?
+                                              yes
+
+                      Faculty of Information Technology                               19
+Summary
+
+· Special methods connect your classes to Python syntax and built-ins
+· Always write __repr__; __str__ for a user-friendly form
+· __eq__ + __hash__ must agree; hash only immutable values
+· __lt__ + @total_ordering for sorting and comparisons
+· Arithmetic: return new objects; NotImplemented for unknown types; __radd__ for
+
+  int + Fraction
+· Containers: __len__, __getitem__, __contains__, __bool__
+· Iteration: iter() / next() / StopIteration; write __iter__ as a generator
+· collections: namedtuple, defaultdict, Counter, deque; collections.abc for
+
+  type hints
+
+         Faculty of Information Technology                                        28
+Exercise 1: A Complete Fraction
+
+Give Fraction the full set of special methods Expected usage
+
+1. fraction.py: Fraction(num: int = 0, den:     a, b = Fraction(1, 2), Fraction(1, 3)
+     int = 1), normalized; den == 0             print(a + b, a - b, a * b, a / b)
+     ZeroDivisionError; read-only num, den      print(1 + a, 1 - a, 2 * a, 1 / a)
+                                                print(repr(-a), bool(Fraction(0)), sum([a, a, a]))
+2. __repr__  Fraction(1, 2); __str__  1/2,      print(sorted([a, b, Fraction(1)]))
+     or 3 if den == 1                           print(a == Fraction(2, 4), a >= b, Fraction(4, 2) == 2)
+                                                print(len({Fraction(2, 1), 2, Fraction(4, 2)}))
+3. __eq__, __lt__ + @total_ordering; __hash__
+     agrees with ==, also for int               5/6 1/6 1/6 3/2
+                                                3/2 1/2 1 2
+4. + - * / with Fraction or int on either side  Fraction(-1, 2) False 3/2
+     (__radd__, __rsub__, ...)                  [Fraction(1, 3), Fraction(1, 2), Fraction(1, 1)]
+                                                True True True
+     ­ other types  NotImplemented; / 0         1
+         ZeroDivisionError
+
+5. __neg__, __bool__; never modify self
+
+Faculty of Information Technology                                                                        29
+Exercise 2: Why Is Fraction Unhashable?
+
+Explain why {Fraction(1, 2)} fails ­ then fix     Starting code
+it
+                                                     class Fraction:
+1. Run the code; in hash.md explain each output             def __init__(self, num: int, den: int) -> None:
+     line                                                         self.num, self.den = num, den
+     ­ why is Fraction.__hash__ now None?
+     ­ why do sets and dict keys need __hash__?             def __eq__(self, o: object) -> bool:
+                                                                  if not isinstance(o, Fraction):
+2. Fix it in fraction.py                                                return NotImplemented
+     ­ normalize in __init__; read-only num, den                  return self.num * o.den == o.num * self.den
+     ­ __hash__  hash((self.num, self.den))
+                                                     print(Fraction(1, 2) == Fraction(2, 4), Fraction.__hash__)
+3. Show: {Fraction(1, 2), Fraction(2, 4)}            s = {Fraction(1, 2)}
+     has 1 element
+                                                     True None
+4. Show why a hashable object must be immutable      Traceback (most recent call last):
+     (a mutable one gets "lost" in a set)
+                                                        ...
+                                                     TypeError: unhashable type: 'Fraction'
+
+Faculty of Information Technology                                                                                30
+Exercise 3: Matrix with Operators
+
+Write a Matrix class that works with indexing and          Expected usage
+arithmetic operators
+                                                              a = Matrix([[1, 2], [3, 4]])
+1. matrix.py: Matrix(rows: list[list[float]])                 b = Matrix([[0, 1], [1, 0]])
+     ­ empty / non-rectangular  ValueError; copy the rows     print(a[0, 1], a.shape, Matrix.zeros(1, 3))
+     ­ class method zeros(n, m); property shape ->            print(a + b)
+         tuple[int, int]                                      print(a * b)
+                                                              print(2 * a == a + a, a == b)
+2. m[i, j] read and write: __getitem__ / __setitem__          a[1, 1] = 0
+     receive the tuple (i, j)                                 print(a)
+
+3. a + b (same shape) and a * b (matrix product, a cols       2 (2, 2) Matrix([[0, 0, 0]])
+     = b rows); otherwise ValueError                          Matrix([[1, 3], [4, 4]])
+                                                              Matrix([[2, 1], [4, 3]])
+4. a * 2 and 2 * a (scalar); other types                      True False
+     NotImplemented                                           Matrix([[1, 2], [3, 0]])
+
+5. == compares all values (Matrix stays unhashable);
+     __repr__  Matrix([[1, 2], [3, 4]])
+
+Faculty of Information Technology                                                                          31
+Exercise 4: A Library Container
+
+Make Library behave like a built-in container        Expected usage
+
+1. library.py: frozen dataclass Book(isbn: str,      lib = Library()
+     title: str, author: str)
+                                                     print(len(lib), bool(lib))
+2. Library keeps books in a private dict[str, Book]
+     ­ add(book): duplicate isbn  ValueError         lib.add(Book("222", "Python Tricks", "Bader"))
+     ­ len(lib), bool(lib) (empty  False)
+     ­ isbn in lib via __contains__                  lib.add(Book("111", "Fluent Python", "Ramalho"))
+     ­ lib[isbn]  Book; unknown isbn  KeyError
+                                                     lib.add(Book("333", "Clean Code", "Martin"))
+3. __iter__ is a generator: books in title order
+4. by_author(author) -> Iterator[Book]: a            lib.add(Book("444", "Python Testing", "Bader"))
+
+     generator that reuses __iter__                  print(len(lib), "111" in lib, "999" in lib)
+
+                                                     print(lib["333"].title)
+
+                                                     print([b.isbn for b in lib])  # title order
+
+                                                     print([b.isbn for b in lib.by_author("Bader")])
+
+                                                     0 False
+                                                     4 True False
+                                                     Clean Code
+                                                     ['333', '111', '444', '222']
+                                                     ['444', '222']
+
+Faculty of Information Technology                                                                      32
+Exercise 5: Fibonacci Two Ways
+
+Implement Fibonacci as an iterator class and as a        Expected usage
+generator
+                                                            print(list(FibIterator(7)))
+1. fib.py: class FibIterator(count: int) ­ the first        it = FibIterator(1)
+     count numbers                                          print(next(it), next(it, "done"))
+     ­ count < 0  ValueError                                print(list(islice(fibonacci(), 10)))
+     ­ __iter__ returns self; __next__ raises               evens = (x for x in fibonacci() if x % 2 == 0)
+         StopIteration at the end                           print(list(islice(evens, 5)))
+                                                            print(next(x for x in fibonacci() if x > 1000))
+2. Function fibonacci() -> Iterator[int]: an infinite
+     generator 0, 1, 1, 2, 3, ...                           [0, 1, 1, 2, 3, 5, 8]
+                                                            0 done
+3. Use itertools.islice for the first 10 values ­ never     [0, 1, 1, 2, 3, 5, 8, 13, 21, 34]
+     list(fibonacci())!                                     [0, 2, 8, 34, 144]
+                                                            1597
+4. A generator expression for the even values
+
+5. Comment: which version is shorter, and why does the
+     generator not need StopIteration?
+
+Faculty of Information Technology                                                                            33
+

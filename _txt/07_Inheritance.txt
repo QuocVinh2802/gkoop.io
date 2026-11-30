@@ -1,0 +1,661 @@
+Object-Oriented
+Programming
+
+Inheritance
+
+Tran Duy Hoang
+Topics Covered
+
+· Inheritance: IS-A, base and derived classes
+· Class hierarchies in UML: generalization notation
+· Overriding and extending methods with super()
+· Initialization in hierarchies: super().__init__
+· isinstance, issubclass and the root class object
+· Protected attributes in hierarchies
+· Composition vs inheritance (HAS-A), a hint of Liskov
+· Common mistakes
+
+Faculty of Information Technology                       2
+The Redundancy Problem
+
+Most of the code is duplicated  more bugs, harder maintenance, more to test
+
+Engineer                                               Manager
+
+   class Engineer:                                        class Manager:
+         def __init__(self, name: str, salary: float,           def __init__(self, name: str, salary: float,
+                              level: int) -> None:                                   bonus: float) -> None:
+                self.name = name                                       self.name = name
+                self.salary = salary                                   self.salary = salary
+                self.level = level                                     self.bonus = bonus
+
+         def pay(self) -> float:                                def pay(self) -> float:
+                return self.salary                                     return self.salary + self.bonus
+
+         def describe(self) -> str:                             def describe(self) -> str:
+                return f"{self.name}: {self.pay()}"                    return f"{self.name}: {self.pay()}"
+
+Faculty of Information Technology                                                                             3
+Inheritance
+
+· A new class inherits the attributes and methods of an existing class
+· Base class (superclass, parent): the general concept ­ Employee
+· Derived class (subclass, child): a special kind of it ­ Manager, Engineer
+· A derived class can
+
+      · reuse everything of the base class
+      · add new attributes and methods
+      · override (replace or extend) inherited methods
+
+· Use it only for an IS-A relationship: a manager is an employee
+
+Faculty of Information Technology                                            4
+A Class Hierarchy
+
+Hollow triangle = "is a" (UML                               Employee             base class
+generalization)                                                                  (superclass, parent)
+Shared members live in the base; each         + name: str
+subclass adds or overrides only what differs  + salary: float
+
+                                              + pay(): float
+                                              + describe(): str
+
+               Manager                           derived classes                               Engineer
++ bonus: float                                (subclasses, children)             + level: int
++ pay(): float                                                                   + promote(): None
+
+                                              Faculty of Information Technology                          5
+UML: Generalization
+
+                    Employee                           · Solid line from the subclass, hollow triangle at the base
+ + name: str                                           class
+ + salary: float                                       · The arrow always points to the base class ("Manager is an
+ + pay(): float                                        Employee")
+ + describe(): str                                     · Inherited members are not repeated in the subclass box
+                                                       · Overridden methods are listed again (pay)
+                                  is a                 · Several subclasses may share one triangle (tree style)
+
+                     Manager                           class Manager(Employee):           # generalization
+ + bonus: float
+ + pay(): float                                        def __init__(self, name: str, salary: float,
+
+name, salary, describe() are inherited ­ not repeated             bonus: float) -> None:
+
+                                                       super().__init__(name, salary)
+
+                                                       self.bonus = bonus                 # new attribute
+
+                                                       @override
+
+                                                       def pay(self) -> float:            # overridden: listed
+
+                                                       return super().pay() + self.bonus
+
+                                                       Faculty of Information Technology                            6
+Syntax: class Derived(Base)
+
+· Put the base class in     class Employee:
+  parentheses                     def __init__(self, name: str, salary: float) -> None:
+                                         self.name = name
+· Engineer gets all                      self.salary = salary
+  methods of Employee ­
+  including __init__              def pay(self) -> float:
+                                         return self.salary
+· Nothing is written twice
+                                  def describe(self) -> str:
+                                         return f"{self.name} earns {self.pay():,.0f}"
+
+                            class Engineer(Employee):          # Engineer IS-A Employee
+                                  pass
+
+                            e = Engineer("An", 30_000_000)
+
+                            print(e.describe()) # An earns 30,000,000
+
+                            print(e.pay())  # 30000000
+
+                            Faculty of Information Technology                            7
+How Method Lookup Works
+
+e.describe()    Engineer                       Employee                                        object
+              no describe                      describe                                   (not reached)
+
+· Python searches the object's class first, then its base classes ­ the first match wins
+· The search order is the MRO (method resolution order), stored in Class.__mro__
+· Inside describe, self.pay() is looked up again from the object's class
+
+print([c.__name__ for c in Engineer.__mro__])
+# ['Engineer', 'Employee', 'object']
+
+              Faculty of Information Technology                                                          8
+Overriding a Method
+
+· Define a method with the same  from typing import override
+  name in the subclass  it
+  replaces the inherited one     # Employee as on the previous slides
+                                 class Intern(Employee):
+· Keep the same parameters
+  and return type                      @override
+                                       def pay(self) -> float:
+· Inherited describe() calls
+  self.pay()  runs                            return self.salary * 0.5
+  Intern.pay
+                                 i = Intern("Binh", 10_000_000)
+· @override (Python 3.12+)
+  documents the intent; mypy     print(i.pay())                     # 5000000.0
+  checks a base method exists
+                                 print(i.describe()) # Binh earns 5,000,000
+
+                                 Faculty of Information Technology               9
+Extending a Method with super()
+
+· Overriding replaces; often we    class Engineer(Employee):
+  want to extend: do the base            @override
+  work, then add more                    def describe(self) -> str:
+                                                base = super().describe() # Employee's
+· super().method(...) calls                     return base + " (engineer)"
+  the base class version
+                                   e = Engineer("An", 30_000_000)
+· No copy-paste of base code       print(e.describe())
+                                   # An earns 30,000,000 (engineer)
+· self.describe() here would
+  call itself  infinite recursion
+
+                                   Faculty of Information Technology                    10
+super().__init__ in Initializers
+
+· A subclass __init__        class Manager(Employee):
+  replaces the base
+  __init__                   def __init__(self, name: str, salary: float,
+
+· First call                 bonus: float) -> None:
+  super().__init__ to set
+  up the base part           super().__init__(name, salary) # base part
+
+· Then initialize the new    self.bonus = bonus                     # new part
+  attributes
+                             @override
+· No __init__ in the         def pay(self) -> float:
+  subclass  the base one is
+  inherited                        return super().pay() + self.bonus
+
+                             m = Manager("Chi", 40_000_000, 10_000_000)
+
+                             print(m.name, m.bonus) # Chi 10000000
+
+                             print(m.describe())                # Chi earns 50,000,000
+
+                             Faculty of Information Technology                          11
+Initialization Order                                          Student.__init__ begins
+                                                                  Person.__init__
+   class Person:
+          def __init__(self, name: str) -> None:              Student.__init__ ends
+                 print(" Person.__init__")                    {'name': 'An', 'sid': 'S01'}
+                 self.name = name
+                                                            · Python calls one __init__: the first found in
+   class Student(Person):                                   the MRO (here Student's)
+          def __init__(self, name: str, sid: str) -> None:  · The base part is set up only if you call
+                 print("Student.__init__ begins")           super().__init__
+                 super().__init__(name)                     · Order: object created (__new__)  derived
+                 self.sid = sid                             __init__ starts  base __init__  rest of
+                 print("Student.__init__ ends")             derived __init__
+
+   s = Student("An", "S01")
+   print(vars(s))
+
+Faculty of Information Technology                           12
+Pitfall: Forgetting super().__init__
+
+Python does not call the base __init__ for you ­ the object is only half-built
+
+Wrong                                                  Right
+
+   class Manager(Employee):                               class Manager(Employee):
+          def __init__(self, name: str,                          def __init__(self, name: str,
+                               salary: float,                                         salary: float,
+                               bonus: float) -> None:                                 bonus: float) -> None:
+                self.bonus = bonus                                     super().__init__(name, salary)
+                                                                       self.bonus = bonus
+   m = Manager("Chi", 40, 10)
+   print(m.pay())                                      m = Manager("Chi", 40, 10)
+   # AttributeError: 'Manager' object
+   # has no attribute 'salary'                         print(m.pay())  # 40
+
+Faculty of Information Technology                                                                             13
+isinstance and issubclass
+
+· isinstance(obj, C): is obj a  m = Manager("Chi", 40, 10)
+  C or a subclass of C?         e = Employee("An", 30)
+
+· issubclass(D, C): is D        print(isinstance(m, Manager))         # True
+  derived from C?               print(isinstance(m, Employee))        # True
+                                print(isinstance(e, Manager))         # False
+· type(obj) == C ignores        print(issubclass(Manager, Employee))  # True
+  inheritance ­ prefer          print(type(m) == Employee)            # False
+  isinstance                    print(type(m).__name__)               # Manager
+
+· Many isinstance checks on
+  your own classes = design
+  smell (Lecture 08)
+
+                                Faculty of Information Technology                14
+object: The Root of Every Class
+
+· Every class implicitly inherits  class Course:  # same as: class Course(object):
+  from object                            pass
+
+· object provides the default      c = Course()
+  special methods: __init__,       print(Course.__bases__) # (<class 'object'>,)
+  __repr__, __eq__ (identity),     print(isinstance(c, object)) # True
+  __hash__...                      print(isinstance(42, object)) # True
+                                   print(c == c, c == Course()) # True False
+· Lecture 06 = overriding these    print(Manager.__mro__[-1]) # <class 'object'>
+  defaults
+
+                                   Faculty of Information Technology                15
+Protected Attributes in Hierarchies
+
+_attr is shared with subclasses ("protected"); __attr is hidden even from them
+
+_salary: subclasses may use it                    __salary: mangled per class
+
+class Employee:                                      class Employee:
+      def __init__(self, salary: float) -> None:            def __init__(self, salary: float) -> None:
+             self._salary = salary                                self.__salary = salary
+
+@property                                                   @property
+def salary(self) -> float:                                  def salary(self) -> float:
+
+      return self._salary                                         return self.__salary
+
+class Manager(Employee):                             class Manager(Employee):
+      def raise_pay(self, pct: float) -> None:              def raise_pay(self, pct: float) -> None:
+             self._salary *= 1 + pct / 100                        self.__salary *= 1 + pct / 100
+
+m = Manager(40)  # 50.0                              m = Manager(40)
+m.raise_pay(25)                                      m.raise_pay(25)
+print(m.salary)                                      # AttributeError: no _Manager__salary
+
+                                Faculty of Information Technology                                       16
+Example: Shape Hierarchy
+
+                                                                                 Shape
+
+                                                                    + name: str
+                                                                    + area(): float
+                                                                    + describe(): str
+
+                               Circle                                                                  Rectangle
+
+             + r: float                                                                 + w: float
+             + area(): float                                                            + h: float
+                                                                                        + area(): float
+· Square is a Rectangle is a Shape is an object
+· area() is overridden in Circle and Rectangle                                                           Square
+· Square inherits area()  not repeated in its box
+· describe() is written once, in Shape
+
+Faculty of Information Technology                                                                                 17
+Base Class Shape
+
+· Holds what all shapes      class Shape:
+  share: name, describe()          def __init__(self, name: str) -> None:
+                                          self.name = name
+· area() here is only a
+  default; subclasses              def area(self) -> float:
+  override it                             return 0.0
+
+      ­ Lecture 08 makes it        def describe(self) -> str:
+         abstract                         return f"{self.name}: area {self.area():.2f}"
+
+· describe() calls           s = Shape("blob")    # blob: area 0.00
+  self.area() ­ whichever    print(s.describe())
+  version the object has
+
+                             Faculty of Information Technology                           18
+Circle and Rectangle
+
+· Each subclass passes its name  import math
+  to super().__init__            from typing import override
+
+· Each subclass adds its own     class Circle(Shape):
+  data                                 def __init__(self, r: float) -> None:
+                                              super().__init__("Circle")
+· Each overrides area()                       self.r = r
+
+· describe() is inherited              @override
+  unchanged                            def area(self) -> float:
+
+                                              return math.pi * self.r ** 2
+
+                                 class Rectangle(Shape):
+                                       def __init__(self, w: float, h: float) -> None:
+                                              super().__init__("Rectangle")
+                                              self.w, self.h = w, h
+
+                                       @override
+                                       def area(self) -> float:
+
+                                              return self.w * self.h
+
+                                 Faculty of Information Technology                      19
+Square: A Subclass of a Subclass
+
+· Hierarchies can have several          class Square(Rectangle):
+  levels: Square  Rectangle                    def __init__(self, side: float) -> None:
+   Shape  object                                     super().__init__(side, side)
+                                                     self.name = "Square"
+· Square reuses
+  Rectangle.area()                      shapes: list[Shape] = [Circle(1), Rectangle(2, 3),
+                                                                              Square(2)]
+· One loop handles every shape:
+  the inherited describe() calls        for sh in shapes:
+  the right area()                             print(sh.describe())
+
+      ­ this is polymorphism ­ Lecture  Circle: area 3.14
+         08                             Rectangle: area 6.00
+                                        Square: area 4.00
+
+                                        Faculty of Information Technology                   20
+IS-A vs HAS-A
+
+IS-A  inheritance                                 Employee   HAS-A  composition                                Engine
+
+                                            is a                                                        has a
+
+       Manager                                                          Car
+
+UML generalization: solid line, hollow triangle at the base  UML composition: filled diamond at the whole ( = aggregation)
+
+class Manager(Employee):                                     class Car:
+      ...                                                          def __init__(self) -> None:
+                                                                          self.engine = Engine()
+
+· Test: is the sentence "every X is a Y" true in your domain?  inheritance
+· "X has a / uses a Y"?  composition: store a Y object as an attribute and delegate to it
+· A car is not an engine ­ class Car(Engine) would be wrong
+
+                                                  Faculty of Information Technology                                         21
+Composition vs Inheritance: A Stack
+
+A stack is not a list: inheriting exposes insert, sort, s[0] = ... ­ all break the stack rules
+
+Wrong: Stack IS-A list                     Right: Stack HAS-A list
+
+   class Stack(list[int]):                 class Stack:
+          def push(self, x: int) -> None:        def __init__(self) -> None:
+                self.append(x)                          self._items: list[int] = []
+
+s = Stack()                                def push(self, x: int) -> None:
+s.push(1)                                        self._items.append(x)
+s.push(2)
+s.insert(0, 99)  # allowed?!               def pop(self) -> int:
+print(s)         # [99, 1, 2]                    return self._items.pop()
+
+                                           s = Stack()                        #2
+                                           s.push(1)                          # AttributeError
+                                           s.push(2)
+                                           print(s.pop())
+                                           s.insert(0, 99)
+
+                                           Faculty of Information Technology                    22
+Favor Composition over Inheritance
+
+· Inheritance is the strongest coupling: subclasses depend on base-class details
+· Use inheritance only when
+
+      · it is truly IS-A: a subclass object works everywhere a base object is expected
+      · the base class is designed to be extended
+
+· Otherwise use composition (HAS-A) and delegate
+
+      · smaller public interface; parts can change freely
+      · parts can be swapped at runtime (e.g. a different Engine)
+
+· Keep hierarchies shallow (2­3 levels)
+· "Favor object composition over class inheritance" ­ Gang of Four
+
+Faculty of Information Technology                                                       23
+Liskov Substitution Principle (Preview)
+
+class Rectangle:                                       · LSP: code written for a base class must
+      def __init__(self, w: float, h: float) -> None:  also work for every subclass object
+             self.w, self.h = w, h
+                                                       · A square "is a" rectangle in math...
+def set_width(self, w: float) -> None:
+      self.w = w                                       · ...but a mutable Square breaks what
+                                                       stretch expects from a Rectangle
+class Square(Rectangle):
+      def __init__(self, side: float) -> None:         · Fixes: make shapes immutable, or do not
+             super().__init__(side, side)              derive Square from Rectangle
+
+@override                                              · More in Lecture 11 (SOLID)
+
+def set_width(self, w: float) -> None:
+
+self.w = self.h = w        # stay square
+
+def stretch(r: Rectangle) -> float:
+
+r.set_width(r.w * 2)       # only w changes?
+
+return r.w * r.h
+
+print(stretch(Rectangle(2, 3))) # 12
+
+print(stretch(Square(3)))  # 36, not 18
+
+                                      Faculty of Information Technology  24
+Pitfall: Changing the Signature
+
+Code written for Employee calls pay() with no arguments  keep the same signature
+
+Wrong                                              Right
+
+   class Employee:                                    class Employee:
+          def pay(self) -> float:                            def pay(self) -> float:
+                return 1000.0                                      return 1000.0
+
+   class Manager(Employee):                           class Manager(Employee):
+          def pay(self, bonus: float) -> float:              def __init__(self, bonus: float) -> None:
+                return 1000.0 + bonus                              super().__init__()
+                                                                   self.bonus = bonus
+   staff = [Employee(), Manager()]
+   for p in staff:                                           def pay(self) -> float:
+                                                                   return 1000.0 + self.bonus
+          print(p.pay()) # 1000.0, then TypeError
+                                                      staff = [Employee(), Manager(200)]
+                                                      for p in staff:
+
+                                                             print(p.pay()) # 1000.0, then 1200.0
+
+Faculty of Information Technology                                                                       25
+Common Mistakes
+
+· Inheriting for HAS-A or just to reuse some code (class Stack(list))
+· Forgetting super().__init__(...)  missing attributes
+· Overriding with a different signature or return type (mypy reports [override])
+· Calling Employee.pay(self) instead of super().pay() (breaks multiple
+
+  inheritance ­ Lecture 09)
+· Using __attr when subclasses need it  use _attr
+· Checking type(x) == Employee instead of isinstance(x, Employee)
+· Deep hierarchies that are hard to follow
+· Subclasses that break the base class's promises (Liskov)
+
+                 Faculty of Information Technology                                26
+Summary
+
+· Inheritance models IS-A: class Derived(Base): reuses, adds and overrides
+· UML generalization: solid line + hollow triangle at the base; only new and overridden
+
+  members are drawn
+· Method lookup follows the MRO: the object's class first, then its bases, up to object
+· Override = same name and signature; @override documents it
+· Extend with super().method(); always call super().__init__(...) in a subclass
+
+  __init__
+· isinstance respects inheritance; type(x) == C does not
+· _attr is shared with subclasses; __attr is mangled per class
+· HAS-A  composition; favor composition, keep hierarchies shallow
+· Subclass objects must work wherever base objects are expected (Liskov)
+
+         Faculty of Information Technology                                               27
+Exercise 1: Person, Student and Lecturer
+
+Build a small Person hierarchy in people.py                Expected usage
+
+1. Person(name: str, birth_year: int); describe() -           an = Student("An", 2005, "23127001", 3.5)
+     > str returns "An (2005)"; empty name  ValueError        hoang = Lecturer("Hoang", 1985, "Dr.")
+                                                              hoang.add_course("CSC10003")
+2. Student(Person) adds sid: str, gpa: float; GPA             hoang.add_course("CSC10002")
+     outside 0­4  ValueError("invalid GPA: 4.5")              people: list[Person] = [an, hoang]
+                                                              for p in people:
+3. Lecturer(Person) adds title: str and courses:
+     list[str] (starts empty); add_course(code: str) ­               print(p.describe())
+     duplicate code  ValueError                               print(isinstance(hoang, Person))
+                                                              try:
+4. Subclasses call super().__init__(...) first and extend
+     describe() via super().describe() ­ no copied code;             Student("Binh", 2005, "23127002", 4.5)
+     mark with @override                                      except ValueError as e:
+
+5. Formats:                                                          print("Error:", e)
+
+     ­ student: <base> | student <sid>, GPA <gpa:.2f>         An (2005) | student 23127001, GPA 3.50
+     ­ lecturer: <title> <base> | courses: <codes, comma-     Dr. Hoang (1985) | courses: CSC10003, CSC10002
+                                                              True
+         separated> or none                                   Error: invalid GPA: 4.5
+
+Check: ruff check . and mypy --strict . pass; TA also tests a lecturer without courses
+
+Faculty of Information Technology                                                                             28
+Exercise 2: Bank Accounts
+
+Draw the class diagram, then code it in accounts.py Expected usage
+
+1. accounts.puml (or draw.io PNG): 3 classes with typed         s = SavingsAccount("An", 1000, rate=0.05)
+     attributes, methods, visibility and generalization arrows  print(s.add_interest())
+                                                                c = CheckingAccount("Binh", 100, overdraft=500)
+2. Account(owner: str, balance: float = 0.0):                   c.withdraw(400)
+     protected _balance, read-only property balance             accounts: list[Account] = [s, c]
+                                                                for a in accounts:
+     ­ deposit(amount), withdraw(amount): amount  0 or more
+         than the balance  ValueError                                  try:
+                                                                             a.withdraw(700)
+3. SavingsAccount(owner, balance=0.0, rate=0.05):
+     add_interest() -> float adds and returns balance *                except ValueError as e:
+     rate                                                                    print("Error:", e)
+
+4. CheckingAccount(owner, balance=0.0,                                 print(a)
+     overdraft=500.0) overrides withdraw: balance may drop
+     to -overdraft; beyond  ValueError                          50.0
+                                                                SavingsAccount(An, 350.00)
+5. __str__ only in Account: SavingsAccount(An, 350.00)          Error: overdraft limit exceeded for 700.00
+     (name via type(self).__name__)                             CheckingAccount(Binh, -300.00)
+
+Check: ruff check . and mypy --strict . pass; diagram matches the code
+
+Faculty of Information Technology                                                                                29
+Exercise 3: Triangle and perimeter()
+
+Extend the lecture's Shape hierarchy in shapes.py             Expected usage
+
+1. Shape(name) gets perimeter() -> float (default 0.0,        shapes: list[Shape] = [
+     like area()); Circle(r) and Rectangle(w, h) override            Rectangle(4, 5),
+     both                                                            Triangle(3, 4, 5),
+                                                                     Circle(2),
+2. New Triangle(a, b, c): area by Heron's formula; sides
+      0 or breaking the triangle inequality  ValueError("not  ]
+     a triangle: 1, 2, 3")                                    for s in sort_by_area(shapes):
+
+3. Invalid circle / rectangle sizes  ValueError                      print(s.describe())
+                                                              try:
+4. Shape.describe() is written once and inherited:
+                                                                     Triangle(1, 2, 3)
+     ­ f"{name:<9} area={area:6.2f}                           except ValueError as e:
+         perimeter={perimeter:6.2f}"
+                                                                     print("Error:", e)
+5. sort_by_area(shapes: list[Shape]) ->
+     list[Shape] with sorted(key=...) ­ no isinstance         Triangle area= 6.00 perimeter= 12.00
+                                                              Circle area= 12.57 perimeter= 12.57
+                                                              Rectangle area= 20.00 perimeter= 18.00
+                                                              Error: not a triangle: 1, 2, 3
+
+Check: ruff check . and mypy --strict . pass; every override marked @override
+
+Faculty of Information Technology                                                                     30
+Exercise 4: IS-A or HAS-A?
+
+Decide the relationship for each pair and justify it in isa_hasa.md (no code to run)
+
+1. Pairs: Car­Engine, Lecturer­Person, Library­Book, Queue­list, SavingsAccount­Account, Manager­Employee,
+     Order­OrderLine, Square­Rectangle
+
+2. One table row per pair with three columns:
+     ­ relationship: IS-A, or HAS-A (composition / aggregation)
+     ­ reason: one sentence
+     ­ Python skeleton: class Lecturer(Person): or self.engine = Engine()
+
+3. Use the substitution test: "every X is a Y and works wherever a Y is expected" ­ not "X needs some code of Y"
+4. Queue­list: name two list methods that would break the queue if Queue inherited from list
+5. Square­Rectangle: state when IS-A is acceptable (hint: Exercise 6)
+
+Check: 1 point per pair: correct relationship + valid reason; the skeleton must match the choice
+
+Faculty of Information Technology                                                                                 31
+Exercise 5: Find the Bugs
+
+Find, explain and fix the two bugs in bugs.py            Given code (bugs.py)
+
+1. Run it: it prints dot 0.0, then crashes (last            class Shape:
+     traceback line below). Explain why a Circle has no            def __init__(self, name: str) -> None:
+     name                                                                self.name = name
+                                                                   def area(self) -> float:
+2. Run mypy --strict bugs.py, copy its error and                         return 0.0
+     explain why the new signature of area breaks code
+     written for Shape                                      class Circle(Shape):
+                                                                   def __init__(self, r: float) -> None:
+3. Which of the two bugs does mypy not detect?                           self.r = r
+4. Fix both in bugs_fixed.py: the circle's name is                 def area(self, unit: str) -> float:
+                                                                         return 3.14 * self.r ** 2
+     "circle"; mark the override with @override
+5. Fixed output, exactly: dot 0.0 and circle 3.14           shapes = [Shape("dot"), Circle(1.0)]
+                                                            for s in shapes:
+
+                                                                   print(s.name, s.area())
+
+                                                                                               dot 0.0
+                                                                                               AttributeError: 'Circle' object has no attribute 'name'
+
+Check: Hand in bugs_fixed.py (passes ruff check, mypy --strict) and 3­5 lines of explanation
+
+Faculty of Information Technology                                                                                                                       32
+Exercise 6: Square vs Rectangle (LSP)
+
+Show why a mutable Square(Rectangle) breaks LSP;              Expected usage
+fix it                                                           def stretch(r: Rectangle) -> int:
+                                                                        r.set_width(5)
+1. lsp_problem.py: Rectangle(width, height) with                        r.set_height(4)
+     set_width(), set_height(), area(); Square(side)                    return r.area() # expected: 20
+     overrides both setters to keep the sides equal              print(stretch(Rectangle(1, 1)))
+                                                                 print(stretch(Square(1)))
+2. stretch() (right) is correct for every Rectangle but gets
+     16 from a Square: explain which promise of Rectangle is     20
+     broken                                                      16
+
+3. Note that ruff and mypy report nothing: LSP is about
+     behaviour, not signatures
+
+4. lsp_fixed.py ­ two fixes, stretch returns 20 for every
+     accepted argument:
+
+     ­ A: immutable shapes ­ no setters; with_size(w, h)
+         returns a new Rectangle
+
+     ­ B: Square and Rectangle as siblings under Shape; only
+         Rectangle has setters
+
+Check: Both files pass ruff check and mypy --strict; TA runs stretch on each class
+
+Faculty of Information Technology                                                                       33
+

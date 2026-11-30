@@ -1,0 +1,541 @@
+Object-Oriented
+Programming
+
+UML and Class Relationships
+
+Tran Duy Hoang
+Topics Covered
+
+· UML and class diagrams
+· Class notation: name, attributes, operations, visibility
+· Relationships: association, multiplicity and navigability, dependency
+· Aggregation and composition: the "has-a" (whole­part) relationship
+· Preview: the inheritance arrow (details in Lecture 07)
+· From diagram to Python code (and back)
+· Tools: draw.io, PlantUML
+
+Faculty of Information Technology                                        2
+What Is UML?
+
+UML (Unified Modeling Language): a standard visual language for software design
+
+Structure diagrams (static)  Behavior diagrams (dynamic)
+Class diagram  this lecture  Use case diagram
+Object diagram               Sequence diagram
+Package, component diagram   Activity, state machine diagram
+
+· A model is a simplified picture of the system, independent of the programming language
+· Class diagram: which classes exist, what they contain, and how they are related
+· Used to design before coding and to explain existing code to others
+
+                             Faculty of Information Technology                            3
+Class Notation                                                                          Fraction
+
+   class Fraction:                                              - num: int
+          def __init__(self, num: int, den: int) -> None:       - den: int
+                 self._num = num                                + __init__(num: int, den: int)
+                 self._den = den                                + add(other: Fraction): Fraction
+                                                                + reduce()
+          def add(self, other: "Fraction") -> "Fraction":       + __str__(): str
+                 a, b = self._num, self._den
+                 c, d = other._num, other._den             · A box with three compartments: name,
+                 return Fraction(a * d + c * b, b * d)     attributes, operations
+                                                           · Types after a colon: name: type, op(p: T): R
+          def reduce(self) -> None:                        · Attribute and operation compartments may be
+                 ...                                       omitted
+
+          def __str__(self) -> str:
+                 return f"{self._num}/{self._den}"
+
+Faculty of Information Technology                          4
+Visibility and Members: UML vs Python
+
+Python has no access keywords: visibility is expressed by naming conventions
+
+UML          Meaning                              Python
++ name
+- name       public                               name
+# name
+name: type   private                              _name (or __name, Lecture 05)
+op(p: T): R
+underlined   protected (for inheritance, Lecture 07) _name (convention only)
+
+             attribute with its type              self.name: type = ...
+                                                  def op(self, p: T) -> R:
+             operation with parameter and return  class attribute, @staticmethod, @classmethod
+             types
+
+             static: belongs to the class
+
+                      Faculty of Information Technology                                         5
+From Class Box to Python Skeleton
+
+class Student:                       # underlined                                Student
+      school: str = "HCMUS"
+                                                     + school: str = "HCMUS"
+def __init__(self, sid: str, name: str) -> None:     - sid: str
+      self._sid = sid                                - name: str
+      self._name = name                              - scores: float [0..*]
+      self._scores: list[float] = [] # [0..*]        + add_score(score: float)
+                                                     + average(): float
+def add_score(self, score: float) -> None:           + is_valid(score: float): bool
+      self._scores.append(score)
+                                                   · - members  leading _
+def average(self) -> float:                        · [0..*] multiplicity  list[...]
+      raise NotImplementedError                    · Underlined  class attribute / static method
+                                                   · Bodies: raise NotImplementedError for now
+@staticmethod                        # underlined
+def is_valid(score: float) -> bool:
+
+      return 0 <= score <= 10
+
+                                     Faculty of Information Technology                            6
+Overview of Class Relationships
+
+Notation           Relationship  Meaning
+A
+A         B Dependency           A uses B temporarily (parameter, local variable)
+A         B Association          A knows B over time (attribute)
+A         B Aggregation          A has B as a part; the part may be shared
+          B Composition          A is made of B; the part belongs to one whole
+
+Solid line = structural link (attribute); dashed line = weaker (only uses). Diamond sits at the whole.
+One more arrow (inheritance, hollow triangle) is previewed later in this lecture
+
+          Faculty of Information Technology                                                             7
+Association
+
+class Course:                                                                      Student
+      def __init__(self, code: str) -> None:                                              *
+             self.code = code
+                                                                          enrolls in
+class Student:
+      def __init__(self, name: str) -> None:                                              1..*
+             self.name = name                                                      Course
+             self.courses: list[Course] = [] # 1..*
+                                                     · Long-term link: stored as an attribute
+      def enroll(self, course: Course) -> None:      · Arrow = navigability: a Student knows its
+             self.courses.append(course)             Courses
+                                                     · Read: "a Student enrolls in 1..* Courses"
+an = Student("An")
+an.enroll(Course("CSC10003"))
+an.enroll(Course("CSC10004"))
+print([c.code for c in an.courses])
+# ['CSC10003', 'CSC10004']
+
+             Faculty of Information Technology                                                    8
+Multiplicity
+
+How many objects at this end are linked to one object at the other end
+
+Notation          Meaning          Typical Python attribute
+1                 exactly one      course: Course
+0..1              zero or one      mentor: Teacher | None
+* (or 0..*)       zero or more     courses: list[Course]
+1..*              one or more      list[...] + check "not empty" in __init__
+n..m (e.g. 0..5)  between n and m  list[...] + check the size in methods
+
+Write multiplicities at both ends of an association; Python does not check them, so your methods must enforce
+them
+
+                                   Faculty of Information Technology                                           9
+Bidirectional Association
+
+class Course:                                                                         Student
+      def __init__(self, code: str) -> None:                                                 *
+             self.code = code
+             self.students: list[Student] = []                               enrolls in
+
+class Student:                                                                               *
+      def __init__(self, name: str) -> None:                                          Course
+             self.name = name
+             self.courses: list[Course] = []            · No arrow: both classes know each other
+                                                        · One method must update both sides to keep
+      def enroll(self, course: Course) -> None:         them consistent
+             self.courses.append(course)                · Prefer one direction when it is enough
+             course.students.append(self) # both sides
+
+an = Student("An")           # An
+oop = Course("CSC10003")
+an.enroll(oop)
+print(oop.students[0].name)
+
+                                   Faculty of Information Technology                                 10
+Aggregation
+
+class Teacher:                                                                       Department
+      def __init__(self, name: str) -> None:                                                   *
+             self.name = name
+                                                                                      has
+class Department:
+      def __init__(self, name: str) -> None:                                                   1..*
+             self.name = name                                                           Teacher
+             self.teachers: list[Teacher] = []
+                                                          · "Has-a" whole­part, hollow diamond at the
+      def add(self, teacher: Teacher) -> None:            whole
+             self.teachers.append(teacher) # not a copy   · Part is created outside and passed in
+                                                          · Part may be shared by several wholes
+hoang = Teacher("Hoang")                                  · Who owns it, how long it lives: Lecture 04
+
+se = Department("Software Engineering")
+
+ai = Department("Artificial Intelligence")
+
+se.add(hoang)
+
+ai.add(hoang)             # one teacher, two departments
+
+print(len(se.teachers), len(ai.teachers)) # 1 1
+
+                                         Faculty of Information Technology                              11
+Composition
+
+Coord = tuple[float, float]                                                             Polygon
+                                                                                                1
+class Point:
+      def __init__(self, x: float, y: float) -> None:                         is made of
+             self.x, self.y = x, y
+                                                                                                3..*
+class Polygon:                                                                            Point
+      def __init__(self, pts: list[Coord]) -> None:
+             if len(pts) < 3:                              · Strong whole­part, filled diamond
+                    raise ValueError("need >= 3 points")   · The whole creates its parts inside
+             self._points = [Point(x, y) for x, y in pts]  · A part belongs to one whole only
+                                                           · Ownership and lifetime: Lecture 04
+      def size(self) -> int:
+             return len(self._points)
+
+tri = Polygon([(0, 0), (3, 0), (0, 4)])
+print(tri.size()) # 3
+
+             Faculty of Information Technology                                                        12
+Aggregation vs Composition
+
+Both are "has-a"; composition is the stronger one. Ownership and lifetime: Lecture 04
+
+                Aggregation                                     Composition
+                                                                filled diamond  at the whole
+Notation        hollow diamond  at the whole                    A is made of B
+                                                                no, belongs to one whole
+Read as         A has B                                         part created inside the whole
+                                                                Polygon ­ Point, Order ­ OrderLine
+Part in several wholes? yes, may be shared
+
+Typical Python  part passed in and stored
+
+Examples        Department ­ Teacher, Playlist ­ Song
+
+                             Faculty of Information Technology                                      13
+Dependency
+
+class Student:                                                                     ReportPrinter
+      def __init__(self, name: str, gpa: float) -> None:
+             self.name = name                                                      «use»
+             self.gpa = gpa
+                                                                                        Student
+class ReportPrinter:
+      """Uses Student, but does not store one."""         · Weakest relationship: B is only a parameter,
+                                                          local variable or return type
+      def print_line(self, s: Student) -> None:           · A has no attribute of type B
+             print(f"{s.name:<6}{s.gpa:>5.2f}")           · A change in B may still affect A
+
+      def best(self, group: list[Student]) -> Student:
+             return max(group, key=lambda s: s.gpa)
+
+printer = ReportPrinter()
+group = [Student("An", 8.5), Student("Binh", 9.1)]
+printer.print_line(printer.best(group))
+# Binh 9.10
+
+            Faculty of Information Technology                                                             14
+Preview: Inheritance Arrow
+
+                            Person                    · Solid line + hollow triangle
+                  + name: str                         · Drawn from the special class (B) to the
+                                                      general class (A)
+         Student                             Teacher  · Read: "B is a kind of A" (IS-A)
++ sid: str                          + faculty: str    · B gets everything A has, so name is not
+                                                      repeated
+                                                      · Not the same as has-a (diamond)
+                                                      · You may use it in project milestone M1
+                                                      · Python code and details: Lecture 07
+
+"A Student is a kind of Person"
+
+                                    Faculty of Information Technology                            15
+Choosing the Right Relationship
+
+             Is B a kind of A? (IS-A)       yes
+
+                                       no                       Inheritance (L07)
+
+    Does A only use B inside a method?      yes
+
+                                       no                          Dependency
+
+ Is A made of B, and B belongs to A only?   yes
+
+                                       no                          Composition
+
+Does A have B as a (possibly shared) part?  yes
+
+                                       no                           Aggregation
+
+     Does A keep a long-term link to B?     yes
+
+                                                                    Association
+
+Ask the questions top-down; the first yes wins. Strength: dependency < association < aggregation < composition
+
+Faculty of Information Technology                                                                               16
+Mapping UML to Python
+
+UML                          Python
+Class, attribute, operation  class, attribute set in __init__ (with type hint), method
++/-/#                        name / _name (or __name) / _name
+Underlined (static)          class attribute, @staticmethod, @classmethod
+Association, aggregation     attribute referring to object(s) passed in: self.b = b, list[B]
+Composition                  parts created inside the whole
+Dependency                   parameter, local variable or return type only
+Multiplicity 0..1 / *        B | None / list[B]
+
+                             Faculty of Information Technology                                17
+Example: Library System
+
+                                                              1                                     Book
+                      Library                                    0..*
+
+ - name: str                                                                 + isbn: str
+ + add_book(isbn, title)                                                     + title: str
+ + register(m: Member)
+ + lend(isbn, m): bool                                                                                    0..5
+                                                                                           borrows
+                             *
+                                                                 0..*  Member
+· Each Book belongs to one Library (composition)
+· Members are shared parts (aggregation)                               + name: str
+· A Member borrows at most 5 Books (association)                       + borrowed: list[Book]
+
+                                                                       + can_borrow(): bool
+
+Faculty of Information Technology                                                                               18
+Example: Library System in Python
+
+Book, Member                                          Library
+
+   class Book:                                           class Library:
+          def __init__(self, isbn: str,                         def __init__(self, name: str) -> None:
+                                title: str) -> None:                   self.name = name
+                 self.isbn = isbn                                      # composition: its own Books
+                 self.title = title                                    self._books: dict[str, Book] = {}
+                                                                       # aggregation: Members passed in
+class Member:        # 0..5                                            self._members: list[Member] = []
+      MAX_LOANS = 5
+                                                                def add_book(self, isbn: str,
+def __init__(self, name: str) -> None:                                                title: str) -> None:
+      self.name = name
+      self.borrowed: list[Book] = []                                   self._books[isbn] = Book(isbn, title)
+
+def can_borrow(self) -> bool:                                   def register(self, m: Member) -> None:
+      return (len(self.borrowed)                                       self._members.append(m)
+                    < Member.MAX_LOANS)
+                                                                def lend(self, isbn: str,
+                                                                               m: Member) -> bool:
+
+                                                                       raise NotImplementedError
+
+                                                      Faculty of Information Technology                       19
+From Diagram to Code: Step by Step
+
+· 1. One class per box (a module per class or group of related classes)
+· 2. Attributes  assignments in __init__ with type hints; -  _name
+· 3. Operations  method signatures, body raise NotImplementedError for
+
+  now
+
+· 4. Relationships  attributes or parameters
+
+     · association / aggregation: object passed in and stored
+     · composition: object created inside
+     · multiplicity *  list[...], 0..1  X | None
+
+· 5. Run mypy to check the skeleton, then implement the bodies
+· Reverse direction: reading code, draw the boxes and lines to understand it
+
+Faculty of Information Technology                                             20
+Common Modeling Mistakes
+
+· Drawing an association line and listing the same attribute in the box ­ pick one
+   (usually the line)
+
+· Missing multiplicities or names on associations
+· Composition when the part is shared (a Teacher in two Departments)
+· Confusing has-a (diamond) with is-a (triangle)
+· Arrows pointing the wrong way
+
+      · triangle points to the general class
+      · diamond sits at the whole
+
+· Too much detail: show only what helps the reader (abstraction)
+
+Faculty of Information Technology                                                   21
+Tools for Class Diagrams
+
+· draw.io (diagrams.net): free, drag-and-drop, has a UML shape library
+· PlantUML: write diagrams as text, render to PNG/SVG
+
+      · diagrams live in Git next to the code; easy to review and update
+
+· Mermaid: similar text syntax, rendered directly in GitHub/GitLab Markdown
+· IDE support: PyCharm can draw diagrams from code
+· pyreverse (part of pylint): generates class diagrams from Python code
+
+      · pyreverse -o png src/library
+
+· In this course: submit design diagrams as PNG/PDF together with the source file
+
+Faculty of Information Technology                                                  22
+PlantUML Example
+
+@startuml                                Arrow cheat sheet
+class Student {
+                                         A ..> B   dependency
+   - name: str                           A --> B   association
+   + enroll(c: Course)                   A o-- B   aggregation (whole A)
+}                                        A *-- B   composition (whole A)
+class Course {                           A <|-- B  B is a kind of A (L07)
+   - code: str
+}                                        · Visibility: - + # as in UML
+class Lesson                             · Multiplicity in quotes next to the class
+class Teacher {                          · Optional layout hints: -right-, .right.>
+   - name: str                           · Render: plantuml.com/plantuml, or the VS Code /
+}                                        PyCharm plugin
+class Room
+
+Student "*" --> "1..*" Course : attends
+Course *-- "1..*" Lesson
+Course o-right- "1" Teacher
+Lesson .right.> Room : uses
+@enduml
+
+Faculty of Information Technology                                                           23
+PlantUML: Rendered Result
+
+                                                             · Generated from the text on the previous slide
+                                                             · Layout is automatic ­ you write only classes and
+                                                             relationships
+                                                             · Arrow: a Student knows its Courses
+                                                             · Filled diamond: a Course is made of Lessons
+                                                             · Hollow diamond: a Course has a Teacher (shared with
+                                                             other courses)
+                                                             · Dashed arrow: a Lesson only uses a Room
+
+Faculty of Information Technology                                                                                   24
+Summary
+
+· UML class diagram: classes (name / attributes / operations) and their relationships
+· Visibility + - #  Python naming conventions name, _name
+· Dependency (uses) < association (knows) < aggregation (has, shared) <
+
+  composition (is made of)
+· Ownership and lifetime of parts: Lecture 04
+· Preview: hollow triangle = "B is a kind of A" (inheritance, Lecture 07)
+· Multiplicity at both ends: 1, 0..1, *, 1..*, n..m
+· Diagram  code: attributes, method signatures, relationships as
+
+  attributes/parameters
+· Text-based tools (PlantUML, Mermaid) keep diagrams next to the code
+
+         Faculty of Information Technology                                             25
+Exercise 1: Hotel Booking Class Diagram
+
+Draw the class diagram of the hotel booking system (Lecture 02, Exercise 1)
+
+1. Deliverable: hotel.puml (PlantUML) and the rendered hotel.png
+2. Classes Hotel, Room, Guest, Reservation, Payment with typed attributes (+ number: str) and their methods with
+
+     parameter and return types
+3. Visibility: + public, - for _name attributes (e.g. - _rooms: dict[str, Room])
+4. Every relationship: the right kind, a multiplicity at both ends, a verb label (books >)
+5. Decide and show: which classes does Hotel own? Is Guest part of anything? Who creates a Payment, and how many
+
+     can a Reservation have?
+6. Under the diagram: one sentence per relationship justifying its kind (ownership, lifetime, sharing)
+
+Check: the .puml renders without errors; TA compares it with the Lecture 02 hotel code
+
+Faculty of Information Technology                                                       26
+Exercise 2: Choosing Relationships
+
+Choose and justify the relationship for each pair of classes
+
+1. Pairs: Car­Engine, Playlist­Song, Order­OrderLine, Printer­Document, University­Department, Course­Room
+2. Deliverable: relationships.md with a table: Pair | Relationship | UML notation | Multiplicities | Why
+3. Relationship is one of: dependency, association, aggregation, composition
+4. "Why" uses lifetime / ownership / usage: who creates the part? Is it shared? Is it only a method parameter?
+5. For one pair where two answers are defensible, give both and the assumption that decides
+6. For Printer­Document, also write the Python method signature that creates the relationship
+
+Check: TA grades each row: correct kind, valid multiplicities, an argument about lifetime or sharing
+
+Faculty of Information Technology                                                                               27
+Exercise 3: Library System in Python
+
+Implement the Library diagram in library.py                  Expected usage
+
+1. Book(isbn, title); Member(name) with borrowed:            lib = Library("FIT")
+     list[Book], MAX_LOANS = 5, can_borrow()                 for i in range(7):
+
+2. Composition: Library.add_book(isbn, title) creates               lib.add_book(str(i), f"Book {i}")
+     the Book itself; duplicate ISBN  ValueError             an, binh = Member("An"), Member("Binh")
+                                                             lib.register(an)
+3. Aggregation: register(m) stores an existing Member (only  print([lib.lend(str(i), an) for i in range(6)])
+     once)                                                   print(lib.give_back("0", an), len(an.borrowed))
+                                                             print(lib.lend("1", an), lib.lend("5", an))
+4. lend(isbn, m) -> bool: False if the book is on loan or m  try:
+     already has 5 books (0..5)
+                                                                    lib.lend("6", binh)
+5. give_back(isbn, m) -> bool: False if m did not borrow     except ValueError as err:
+     it
+                                                                    print("Error:", err)
+6. Unregistered member  ValueError; unknown ISBN 
+     KeyError                                                [True, True, True, True, True, False]
+                                                             True 4
+                                                             False True
+                                                             Error: Binh is not registered
+
+Check: ruff check and mypy --strict library.py pass; TA also tests give-back by the wrong member
+
+Faculty of Information Technology                                                                             28
+Exercise 4: A Bank in PlantUML
+
+Write the PlantUML class diagram for a small bank
+
+1. A Bank owns its Accounts: an account cannot exist without its bank
+2. A Customer has 1..* accounts; an Account has 1..2 owners
+3. A Bank uses a Report only to print statements (no attribute)
+4. Typed members: Account: + number: str, - _balance: int, + deposit(amount: int), + withdraw(amount:
+
+     int): bool; Report: + print_statement(account: Account): str
+5. Use hide circle and skinparam classAttributeIconSize 0 so + / - appear as text
+6. Deliverable: bank.puml and the rendered bank.png
+
+Check: renders without errors; TA checks the diamond side, the 1..2 / 1..* ends and the dashed arrow
+
+Faculty of Information Technology                                                                      29
+Exercise 5: Diagram from Existing Code
+
+Draw the class diagram of the Course / Student code from Lecture 02
+
+1. Start from slide "Objects Working Together" (Course, Student) of Lecture 02
+2. Show every attribute with its type and every method with parameter and return types
+3. Choose the Course­Student relationship (aggregation or composition?) and both multiplicities; explain where
+
+     0..limit comes from in the code
+4. Generate a diagram with pyreverse -o png course.py (installed with pylint) and compare
+5. Deliverables: course.puml, course.png and compare.md (3­5 sentences, at least 2 differences)
+
+Check: the .puml renders; compare.md names at least 2 differences and says which diagram is more useful
+
+Faculty of Information Technology                                                                               30
+
